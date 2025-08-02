@@ -1,9 +1,7 @@
 package net.pevori.queencats.item;
 
 import net.fabricmc.fabric.api.item.v1.FabricItemSettings;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
 import net.minecraft.item.SpawnEggItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -25,7 +23,7 @@ public class ModItems {
     );
 
     public static final Item KEMOMIMI_POTION = registerItem("kemomimi_potion", 
-        new GlintedItem(new FabricItemSettings())
+        new KemomimiPotion(new FabricItemSettings())
     );
 
     public static final Item QUEEN_CAT_SPAWN_EGG = registerItem("queen_cat_spawn_egg",
@@ -64,19 +62,29 @@ public class ModItems {
     );
 
     public static final Item PRINCESS_COW_SPAWN_EGG = registerItem("princess_cow_spawn_egg",
-            new SpawnEggItem(ModEntities.PRINCESS_COW, 0xF3F7FA, 0x1D140E,
+            new SpawnEggItem(ModEntities.PRINCESS_COW, 0xF3F7FA, 0x403424,
                     new FabricItemSettings())
     );
 
-    private static Item registerItem(String name, Item item){
+    public static final Item QUEEN_SHEEP_SPAWN_EGG = registerItem("queen_sheep_spawn_egg",
+            new SpawnEggItem(ModEntities.QUEEN_SHEEP, 0xF3F7FA, 0xB1ADA4,
+                    new FabricItemSettings())
+    );
+
+    public static final Item PRINCESS_SHEEP_SPAWN_EGG = registerItem("princess_sheep_spawn_egg",
+            new SpawnEggItem(ModEntities.PRINCESS_SHEEP, 0xF3F7FA, 0xB1ADA4,
+                    new FabricItemSettings())
+    );
+
+    private static Item registerItem(String name, Item item) {
         return Registry.register(Registries.ITEM, new Identifier(QueenCats.MOD_ID, name), item);
     }
 
-    private static Item registerItem(String name, GlintedItem item){
+    private static Item registerItem(String name, GlintedItem item) {
         return Registry.register(Registries.ITEM, new Identifier(QueenCats.MOD_ID, name), item);
     }
 
-    public static void registerModItems(){
+    public static void registerModItems() {
         QueenCats.LOGGER.info("Registering Mod Items for " + QueenCats.MOD_ID);
     }
 

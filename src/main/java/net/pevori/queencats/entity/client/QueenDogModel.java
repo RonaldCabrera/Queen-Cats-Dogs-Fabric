@@ -3,7 +3,6 @@ package net.pevori.queencats.entity.client;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.Identifier;
 import net.pevori.queencats.QueenCats;
-import net.pevori.queencats.entity.custom.PrincessBunnyEntity;
 import net.pevori.queencats.entity.custom.QueenDogEntity;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -14,7 +13,7 @@ import software.bernie.geckolib.model.data.EntityModelData;
 public class QueenDogModel extends GeoModel<QueenDogEntity> {
     @Override
     public Identifier getModelResource(QueenDogEntity object) {
-        if(object.hasStackEquipped(EquipmentSlot.CHEST)){
+        if(object.hasStackEquipped(EquipmentSlot.CHEST)) {
             return new Identifier(QueenCats.MOD_ID, "geo/humanoid_dog_armor.geo.json");
         }
 

@@ -2,18 +2,16 @@ package net.pevori.queencats.entity.client;
 
 import com.google.common.collect.Maps;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.QueenDogEntity;
 import net.pevori.queencats.entity.variant.HumanoidDogVariant;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-import org.jetbrains.annotations.Nullable;
 import java.util.Map;
 
 public class QueenDogRenderer extends GeoEntityRenderer<QueenDogEntity> {
@@ -35,7 +33,7 @@ public class QueenDogRenderer extends GeoEntityRenderer<QueenDogEntity> {
 
     @Override
     public Identifier getTextureLocation(QueenDogEntity instance) {
-        if(instance.isDoog()){
+        if(instance.isDoog()) {
             return new Identifier(QueenCats.MOD_ID, "textures/entity/queen_dog/humanoid_dog_doog.png");
         }
 

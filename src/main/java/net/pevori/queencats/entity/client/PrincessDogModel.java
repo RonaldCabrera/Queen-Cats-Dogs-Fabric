@@ -2,7 +2,6 @@ package net.pevori.queencats.entity.client;
 
 import net.minecraft.util.Identifier;
 import net.pevori.queencats.QueenCats;
-import net.pevori.queencats.entity.custom.PrincessBunnyEntity;
 import net.pevori.queencats.entity.custom.PrincessDogEntity;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
@@ -20,8 +19,8 @@ public class PrincessDogModel extends GeoModel<PrincessDogEntity> {
 
     @Override
     public Identifier getTextureResource(PrincessDogEntity object) {
-        if(object.hasCustomName()){
-            if(object.getCustomName().toString() == koroSan){
+        if(object.hasCustomName()) {
+            if(object.getCustomName().toString() == koroSan) {
                 return new Identifier(QueenCats.MOD_ID, "textures/entity/queen_dog/humanoid_dog_doog.png");
             }
         }

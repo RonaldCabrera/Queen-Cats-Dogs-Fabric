@@ -6,11 +6,13 @@ import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.ai.goal.*;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.recipe.Ingredient;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.DyeColor;
 import net.minecraft.util.Hand;
@@ -18,14 +20,29 @@ import net.minecraft.util.Util;
 import net.minecraft.world.LocalDifficulty;
 import net.minecraft.world.ServerWorldAccess;
 import net.minecraft.world.World;
-import net.pevori.queencats.entity.variant.HumanoidBunnyVariant;
+import net.pevori.queencats.entity.ModEntities;
 import net.pevori.queencats.entity.variant.HumanoidCowVariant;
+import net.pevori.queencats.entity.variant.HumanoidDogVariant;
 import net.pevori.queencats.item.ModItems;
 import org.jetbrains.annotations.Nullable;
 
 public class QueenCowEntity extends HumanoidCowEntity{
     public QueenCowEntity(EntityType<? extends HumanoidCowEntity> entityType, World world) {
         super(entityType, world);
+    }
+
+    @Override
+    public PassiveEntity createChild(ServerWorld world, PassiveEntity entity) {
+        var baby = ModEntities.PRINCESS_COW.create(world);
+        var variant = Util.getRandom(HumanoidDogVariant.values(), this.random);
+        baby.setVariant(variant);
+
+        if (this.isTamed()) {
+            baby.setOwnerUuid(this.getOwnerUuid());
+            baby.setTamed(true);
+        }
+
+        return baby;
     }
 
     public static DefaultAttributeContainer.Builder setAttributes() {
@@ -58,6 +75,7 @@ public class QueenCowEntity extends HumanoidCowEntity{
     public ActionResult interactMob(PlayerEntity player, Hand hand) {
         ItemStack itemstack = player.getStackInHand(hand);
         Item item = itemstack.getItem();
+        World world = this.getWorld();
 
         if (isBreedingItem(itemstack)) {
             return super.interactMob(player, hand);
@@ -70,7 +88,7 @@ public class QueenCowEntity extends HumanoidCowEntity{
             player.setStackInHand(hand, itemStack2);
 
             this.playSound(getMilkingSound(), 1.0F, 1.0F);
-            return ActionResult.success(this.getWorld().isClient);
+            return ActionResult.success(world.isClient);
         }
 
         if (itemstack.isOf(Items.BUCKET) && this.isMilkableVariant()) {
@@ -80,7 +98,7 @@ public class QueenCowEntity extends HumanoidCowEntity{
             player.setStackInHand(hand, itemStack2);
 
             this.playSound(getMilkingSound(), 1.0F, 1.0F);
-            return ActionResult.success(this.getWorld().isClient);
+            return ActionResult.success(world.isClient);
         }
 
         if (item instanceof DyeItem && this.isOwner(player) && !player.isSneaking()) {

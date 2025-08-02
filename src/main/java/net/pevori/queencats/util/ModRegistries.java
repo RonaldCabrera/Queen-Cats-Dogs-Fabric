@@ -25,13 +25,16 @@ public class ModRegistries {
 
         FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_COW, QueenCowEntity.setAttributes());
         FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_COW, PrincessCowEntity.setAttributes());
+
+        FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_SHEEP, QueenSheepEntity.setAttributes());
+        FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_SHEEP, PrincessSheepEntity.setAttributes());
     }
 
-    private static void registerSounds(){
+    private static void registerSounds() {
         ModSounds.bootSounds();
     }
 
-    private static void registerScreens(){
+    private static void registerScreens() {
         HumanoidAnimalScreenRegistries.registerScreenHandlers();
     }
 }

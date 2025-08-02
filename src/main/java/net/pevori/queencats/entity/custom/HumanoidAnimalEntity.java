@@ -7,6 +7,9 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.LongDoorInteractGoal;
 import net.minecraft.entity.ai.pathing.MobNavigation;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.mob.CreeperEntity;
 import net.minecraft.entity.mob.GhastEntity;
 import net.minecraft.entity.passive.HorseEntity;
@@ -27,13 +30,13 @@ import net.minecraft.recipe.Ingredient;
 import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.world.EntityView;
 import net.minecraft.world.World;
+import net.pevori.queencats.entity.variant.HumanoidAnimalVariant;
 import net.pevori.queencats.screen.HumanoidAnimalScreenHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -88,13 +91,14 @@ public abstract class HumanoidAnimalEntity extends TameableEntity implements Ext
     @Override
     public ActionResult interactMob(PlayerEntity player, Hand hand) {
         ItemStack itemStack = player.getStackInHand(hand);
+        World world = this.getWorld();
 
-        if (!this.getWorld().isClient && this.isOwner(player) && this.hasArmorSlot() && this.isValidArmor(itemStack) && !this.hasArmorInSlot()) {
+        if (!world.isClient && this.isOwner(player) && this.hasArmorSlot() && this.isValidArmor(itemStack) && !this.hasArmorInSlot()) {
             this.equipArmor(player, itemStack);
-            return ActionResult.success(this.getWorld().isClient);
+            return ActionResult.success(world.isClient);
         }
 
-        if (!this.getWorld().isClient && this.isOwner(player) && player.isSneaking()) {
+        if (!world.isClient && this.isOwner(player) && player.isSneaking()) {
             player.openHandledScreen(this);
             return ActionResult.SUCCESS;
         }
@@ -110,12 +114,12 @@ public abstract class HumanoidAnimalEntity extends TameableEntity implements Ext
         return this.hasStackEquipped(EquipmentSlot.CHEST);
     }
 
-    public boolean isValidArmor(ItemStack itemStack){
+    public boolean isValidArmor(ItemStack itemStack) {
         return equippableArmor.test(itemStack);
     }
 
     public void equipArmor(PlayerEntity player, ItemStack stack) {
-        if(!this.getWorld().isClient()){
+        if(!this.getWorld().isClient()) {
             if (this.isValidArmor(stack)) {
                 this.inventory.setStack(0, stack.copy());
                 this.playSound(SoundEvents.ITEM_ARMOR_EQUIP_GENERIC, 0.5F, 1.0F);
@@ -130,7 +134,7 @@ public abstract class HumanoidAnimalEntity extends TameableEntity implements Ext
     }
 
     public void equipArmor(ItemStack stack) {
-        if(!this.getWorld().isClient()){
+        if(!this.getWorld().isClient()) {
             if (this.isValidArmor(stack)) {
                 this.equipStack(EquipmentSlot.CHEST, stack);
                 this.setEquipmentDropChance(EquipmentSlot.CHEST, 0.0F);
@@ -242,16 +246,16 @@ public abstract class HumanoidAnimalEntity extends TameableEntity implements Ext
         }
     }
 
-    public Inventory getInventory(){
-        if(this.inventory == null){
+    public Inventory getInventory() {
+        if(this.inventory == null) {
             return new SimpleInventory(this.getInventorySize());
         }
 
         return this.inventory;
     }
 
-    public void setInventory(Inventory inventory){
-        for(int i = 0; i < inventory.size(); i++){
+    public void setInventory(Inventory inventory) {
+        for(int i = 0; i < inventory.size(); i++) {
             this.inventory.setStack(i, inventory.getStack(i));
         }
     }
@@ -276,5 +280,40 @@ public abstract class HumanoidAnimalEntity extends TameableEntity implements Ext
     @Override
     public EntityView method_48926() {
         return this.getWorld();
+    }
+
+    protected static final TrackedData<Boolean> SITTING =
+            DataTracker.registerData(HumanoidAnimalEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+
+    public void setSit(boolean sitting) {
+        this.dataTracker.set(SITTING, sitting);
+        super.setSitting(sitting);
+    }
+
+    public boolean isSitting() {
+        return this.dataTracker.get(SITTING);
+    }
+
+    /* VARIANTS */
+    protected static final TrackedData<Integer> DATA_ID_TYPE_VARIANT = DataTracker.registerData(HumanoidAnimalEntity.class,
+            TrackedDataHandlerRegistry.INTEGER);
+
+    public HumanoidAnimalVariant getVariant() {
+        return HumanoidAnimalVariant.byId(this.getTypeVariant() & 255);
+    }
+
+    private int getTypeVariant() {
+        return this.dataTracker.get(DATA_ID_TYPE_VARIANT);
+    }
+
+    public void setVariant(HumanoidAnimalVariant variant) {
+        this.dataTracker.set(DATA_ID_TYPE_VARIANT, variant.getId() & 255);
+    }
+
+    @Override
+    protected void initDataTracker() {
+        super.initDataTracker();
+        this.dataTracker.startTracking(SITTING, false);
+        this.dataTracker.startTracking(DATA_ID_TYPE_VARIANT, 0);
     }
 }

@@ -8,7 +8,6 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -20,10 +19,10 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.EntityView;
 import net.minecraft.world.World;
 import net.pevori.queencats.config.QueenCatsConfig;
 import net.pevori.queencats.entity.ModEntities;
+import net.pevori.queencats.entity.variant.HumanoidAnimalVariant;
 import net.pevori.queencats.entity.variant.HumanoidCowVariant;
 import net.pevori.queencats.item.ModItems;
 import net.pevori.queencats.sound.ModSounds;
@@ -64,7 +63,7 @@ public class HumanoidCowEntity extends HumanoidAnimalEntity implements GeoEntity
         return stack.getItem() == ModItems.KEMOMIMI_POTION;
     }
 
-    private PlayState predicate(AnimationState animationState) {
+    private PlayState predicate(AnimationState<HumanoidCowEntity> animationState) {
         if (this.isSitting()) {
             animationState.getController().setAnimation(RawAnimation.begin().then("animation.humanoidcow.sitting", Animation.LoopType.LOOP));
             return PlayState.CONTINUE;
@@ -79,7 +78,7 @@ public class HumanoidCowEntity extends HumanoidAnimalEntity implements GeoEntity
         return PlayState.CONTINUE;
     }
 
-    private PlayState attackPredicate(AnimationState state) {
+    private PlayState attackPredicate(AnimationState<HumanoidCowEntity> state) {
         if(this.handSwinging && state.getController().getAnimationState().equals(AnimationController.State.STOPPED)) {
             state.getController().forceAnimationReset();
             state.getController().setAnimation(RawAnimation.begin().then("animation.humanoidcow.attack", Animation.LoopType.PLAY_ONCE));
@@ -122,7 +121,7 @@ public class HumanoidCowEntity extends HumanoidAnimalEntity implements GeoEntity
         return soundEventByConfig(QueenCatsConfig.enableHumanoidCowSounds, ModSounds.HUMANOID_COW_DEATH);
     }
 
-    protected SoundEvent getMilkingSound(){
+    protected SoundEvent getMilkingSound() {
         return soundEventByConfig(QueenCatsConfig.enableHumanoidCowSounds, ModSounds.HUMANOID_COW_MILK);
     }
 
@@ -200,12 +199,12 @@ public class HumanoidCowEntity extends HumanoidAnimalEntity implements GeoEntity
     protected static final TrackedData<Integer> DATA_ID_TYPE_VARIANT = DataTracker.registerData(HumanoidCowEntity.class,
             TrackedDataHandlerRegistry.INTEGER);
 
-    public boolean isMilkableVariant(){
+    public boolean isMilkableVariant() {
         HumanoidCowVariant variant = this.getVariant();
         return variant != HumanoidCowVariant.MOOSHROOM && variant != HumanoidCowVariant.MOOBLOOM;
     }
 
-    public boolean isStewableVariant(){
+    public boolean isStewableVariant() {
         HumanoidCowVariant variant = this.getVariant();
         return variant == HumanoidCowVariant.MOOSHROOM || variant == HumanoidCowVariant.MOOBLOOM;
     }
@@ -218,7 +217,8 @@ public class HumanoidCowEntity extends HumanoidAnimalEntity implements GeoEntity
         return this.dataTracker.get(DATA_ID_TYPE_VARIANT);
     }
 
-    public void setVariant(HumanoidCowVariant variant) {
+    @Override
+    public void setVariant(HumanoidAnimalVariant variant) {
         this.dataTracker.set(DATA_ID_TYPE_VARIANT, variant.getId() & 255);
     }
 }
