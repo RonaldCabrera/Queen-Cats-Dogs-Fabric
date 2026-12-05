@@ -71,7 +71,7 @@ public class QueenCowEntity extends HumanoidCowEntity{
         this.goalSelector.add(2, new MeleeAttackGoal(this, 1.25D, false));
         this.goalSelector.add(3, new FollowOwnerGoal(this, 1.0, 4.0f, 10.0f, false));
         this.goalSelector.add(4, new AnimalMateGoal(this, 1.0));
-        this.goalSelector.add(5, new TemptGoal(this, 1.0f, Ingredient.ofItems(ModItems.GOLDEN_FISH), false));
+        this.goalSelector.add(5, new TemptGoal(this, 1.0f, Ingredient.ofItems(ModItems.GOLDEN_WHEAT), false));
         this.goalSelector.add(5, new WanderAroundPointOfInterestGoal(this, 1.0f, false));
         this.goalSelector.add(5, new WanderAroundFarGoal(this, 1.0, 1));
         this.goalSelector.add(6, new LookAroundGoal(this));

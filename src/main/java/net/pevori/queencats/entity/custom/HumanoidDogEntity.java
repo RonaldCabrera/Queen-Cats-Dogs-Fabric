@@ -3,22 +3,16 @@ package net.pevori.queencats.entity.custom;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.mob.GhastEntity;
-import net.minecraft.entity.passive.HorseEntity;
 import net.minecraft.entity.passive.PassiveEntity;
 import net.minecraft.entity.passive.TameableEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.recipe.Ingredient;
 import net.minecraft.scoreboard.AbstractTeam;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundEvent;
@@ -39,6 +33,8 @@ import software.bernie.geckolib3.core.controller.AnimationController;
 import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
+
+import static net.pevori.queencats.sound.ModSounds.soundEventByConfig;
 
 public class HumanoidDogEntity extends HumanoidAnimalEntity implements IAnimatable {
     public static final String koroSan = "korone";
@@ -133,48 +129,27 @@ public class HumanoidDogEntity extends HumanoidAnimalEntity implements IAnimatab
 
     @Override
     protected SoundEvent getAmbientSound() {
-        if(!QueenCatsConfig.enableHumanoidDogSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
+        if(this.isAttacking()) {
+            return soundEventByConfig(QueenCatsConfig.enableHumanoidDogSounds, ModSounds.HUMANOID_DOG_ANGRY);
         }
 
-        if(this.isAttacking()){
-            return ModSounds.HUMANOID_DOG_ANGRY;
-        }
-
-        return ModSounds.HUMANOID_DOG_AMBIENT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidDogSounds, ModSounds.HUMANOID_DOG_AMBIENT);
     }
 
     @Override
     public SoundEvent getEatSound(ItemStack stack) {
-        if(!QueenCatsConfig.enableHumanoidDogSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_DOG_EAT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidDogSounds, ModSounds.HUMANOID_DOG_EAT);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        if(!QueenCatsConfig.enableHumanoidDogSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_DOG_HURT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidDogSounds, ModSounds.HUMANOID_DOG_HURT);
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        if(!QueenCatsConfig.enableHumanoidDogSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_DOG_DEATH;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidDogSounds, ModSounds.HUMANOID_DOG_DEATH);
     }
-
-    /*@Override
-    protected SoundEvent getAttackSound(){
-        return ModSounds.HUMANOID_DOG_ANGRY;
-    }*/
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {

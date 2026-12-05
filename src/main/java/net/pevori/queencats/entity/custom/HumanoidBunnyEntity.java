@@ -41,6 +41,8 @@ import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 
+import static net.pevori.queencats.sound.ModSounds.soundEventByConfig;
+
 public class HumanoidBunnyEntity extends HumanoidAnimalEntity implements IAnimatable {
     private AnimationFactory factory = new AnimationFactory(this);
     protected Item itemForTaming = ModItems.GOLDEN_WHEAT;
@@ -100,38 +102,22 @@ public class HumanoidBunnyEntity extends HumanoidAnimalEntity implements IAnimat
 
     @Override
     protected SoundEvent getAmbientSound() {
-        if(!QueenCatsConfig.enableHumanoidBunnySounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_BUNNY_AMBIENT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidBunnySounds, ModSounds.HUMANOID_BUNNY_AMBIENT);
     }
 
     @Override
     public SoundEvent getEatSound(ItemStack stack) {
-        if(!QueenCatsConfig.enableHumanoidBunnySounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_BUNNY_EAT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidBunnySounds, ModSounds.HUMANOID_BUNNY_EAT);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        if(!QueenCatsConfig.enableHumanoidBunnySounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_BUNNY_HURT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidBunnySounds, ModSounds.HUMANOID_BUNNY_HURT);
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        if(!QueenCatsConfig.enableHumanoidBunnySounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_BUNNY_DEATH;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidBunnySounds, ModSounds.HUMANOID_BUNNY_DEATH);
     }
 
     @Override

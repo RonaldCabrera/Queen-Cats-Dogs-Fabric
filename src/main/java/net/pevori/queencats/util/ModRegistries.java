@@ -25,6 +25,9 @@ public class ModRegistries {
 
         FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_COW, QueenCowEntity.setAttributes());
         FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_COW, PrincessCowEntity.setAttributes());
+
+        FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_SHEEP, QueenSheepEntity.setAttributes());
+        FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_SHEEP, PrincessSheepEntity.setAttributes());
     }
 
     private static void registerSounds(){

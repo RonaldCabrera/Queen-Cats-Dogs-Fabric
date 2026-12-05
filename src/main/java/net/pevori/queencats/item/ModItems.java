@@ -21,8 +21,8 @@ public class ModItems {
             new GlintedItem(new FabricItemSettings().group(ModItemGroup.QUEENCATS))
     );
 
-    public static final Item KEMOMIMI_POTION = registerItem("kemomimi_potion", 
-        new GlintedItem(new FabricItemSettings().group(ModItemGroup.QUEENCATS))
+    public static final Item KEMOMIMI_POTION = registerItem("kemomimi_potion",
+            new KemomimiPotion(new FabricItemSettings())
     );
 
     public static final Item QUEEN_CAT_SPAWN_EGG = registerItem("queen_cat_spawn_egg",
@@ -62,6 +62,16 @@ public class ModItems {
 
     public static final Item PRINCESS_COW_SPAWN_EGG = registerItem("princess_cow_spawn_egg",
             new SpawnEggItem(ModEntities.PRINCESS_COW, 0xF3F7FA, 0x1D140E,
+                    new FabricItemSettings().group(ModItemGroup.QUEENCATS))
+    );
+
+    public static final Item QUEEN_SHEEP_SPAWN_EGG = registerItem("queen_sheep_spawn_egg",
+            new SpawnEggItem(ModEntities.QUEEN_SHEEP, 0xF3F7FA, 0xB1ADA4,
+                    new FabricItemSettings().group(ModItemGroup.QUEENCATS))
+    );
+
+    public static final Item PRINCESS_SHEEP_SPAWN_EGG = registerItem("princess_sheep_spawn_egg",
+            new SpawnEggItem(ModEntities.PRINCESS_SHEEP, 0xF3F7FA, 0xB1ADA4,
                     new FabricItemSettings().group(ModItemGroup.QUEENCATS))
     );
 

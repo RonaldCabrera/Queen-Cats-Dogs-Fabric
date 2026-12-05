@@ -36,6 +36,8 @@ import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 
+import static net.pevori.queencats.sound.ModSounds.soundEventByConfig;
+
 public class HumanoidCowEntity extends HumanoidAnimalEntity implements IAnimatable{
     protected AnimationFactory factory = new AnimationFactory(this);
     protected static final TrackedData<Boolean> SITTING = DataTracker.registerData(HumanoidCowEntity.class,
@@ -114,48 +116,29 @@ public class HumanoidCowEntity extends HumanoidAnimalEntity implements IAnimatab
         return factory;
     }
 
+
     @Override
     protected SoundEvent getAmbientSound() {
-        if(!QueenCatsConfig.enableHumanoidCowSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_COW_AMBIENT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCowSounds, ModSounds.HUMANOID_COW_AMBIENT);
     }
 
     @Override
     public SoundEvent getEatSound(ItemStack stack) {
-        if(!QueenCatsConfig.enableHumanoidCowSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_COW_EAT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCowSounds, ModSounds.HUMANOID_COW_EAT);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        if(!QueenCatsConfig.enableHumanoidCowSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_COW_HURT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCowSounds, ModSounds.HUMANOID_COW_HURT);
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        if(!QueenCatsConfig.enableHumanoidCowSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_COW_DEATH;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCowSounds, ModSounds.HUMANOID_COW_DEATH);
     }
 
-    protected SoundEvent getMilkingSound(){
-        if(!QueenCatsConfig.enableHumanoidCowSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_COW_MILK;
+    protected SoundEvent getMilkingSound() {
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCowSounds, ModSounds.HUMANOID_COW_MILK);
     }
 
     @Override

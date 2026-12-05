@@ -40,6 +40,8 @@ import software.bernie.geckolib3.core.event.predicate.AnimationEvent;
 import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 
+import static net.pevori.queencats.sound.ModSounds.soundEventByConfig;
+
 public class HumanoidCatEntity extends HumanoidAnimalEntity implements IAnimatable {
     public static final String okayuSan = "okayu";
     Item itemForTaming = ModItems.GOLDEN_FISH;
@@ -125,38 +127,22 @@ public class HumanoidCatEntity extends HumanoidAnimalEntity implements IAnimatab
 
     @Override
     protected SoundEvent getAmbientSound() {
-        if(!QueenCatsConfig.enableHumanoidCatSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_CAT_AMBIENT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCatSounds, ModSounds.HUMANOID_CAT_AMBIENT);
     }
 
     @Override
     public SoundEvent getEatSound(ItemStack stack) {
-        if(!QueenCatsConfig.enableHumanoidCatSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_CAT_EAT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCatSounds, ModSounds.HUMANOID_CAT_EAT);
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        if(!QueenCatsConfig.enableHumanoidCatSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_CAT_HURT;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCatSounds, ModSounds.HUMANOID_CAT_HURT);
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        if(!QueenCatsConfig.enableHumanoidCatSounds){
-            return ModSounds.HUMANOID_ENTITY_SILENT;
-        }
-
-        return ModSounds.HUMANOID_CAT_DEATH;
+        return soundEventByConfig(QueenCatsConfig.enableHumanoidCatSounds, ModSounds.HUMANOID_CAT_DEATH);
     }
 
     @Override
