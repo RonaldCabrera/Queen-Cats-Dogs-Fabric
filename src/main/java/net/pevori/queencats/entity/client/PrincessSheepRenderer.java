@@ -1,29 +1,45 @@
 package net.pevori.queencats.entity.client;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.util.Identifier;
-import net.pevori.queencats.QueenCats;
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.util.Mth;
 import net.pevori.queencats.entity.custom.PrincessSheepEntity;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-public class PrincessSheepRenderer extends GeoEntityRenderer<PrincessSheepEntity> {
-    private static final Identifier TEXTURE = Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_sheep/humanoid_sheep.png");
+public class PrincessSheepRenderer<R extends LivingEntityRenderState & GeoRenderState>
+        extends GeoEntityRenderer<PrincessSheepEntity, R> {
 
-    public PrincessSheepRenderer(EntityRendererFactory.Context ctx) {
+    private static final DataTicket<Boolean> SHEARED =
+            DataTicket.create("queencats_princess_sheep_sheared", Boolean.class);
+
+    public PrincessSheepRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new PrincessSheepModel());
-        addRenderLayer(new PrincessSheepWoolLayer(this));
+        withRenderLayer(new PrincessSheepWoolLayer<>(this));
     }
 
     @Override
-    public Identifier getTextureLocation(PrincessSheepEntity instance) {
-        return TEXTURE;
+    public void addRenderData(PrincessSheepEntity animatable, @Nullable Void relatedObject, R renderState, float partialTick) {
+        renderState.addGeckolibData(SHEARED, animatable.isSheared());
     }
 
     @Override
-    public RenderLayer getRenderType(PrincessSheepEntity animatable, Identifier texture, @Nullable VertexConsumerProvider bufferSource, float partialTick) {
-        return super.getRenderType(animatable, texture, bufferSource, partialTick);
+    public void adjustModelBonesForRender(RenderPassInfo<R> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+
+        R state = renderPassInfo.renderState();
+        boolean sheared = state.getGeckolibData(SHEARED);
+
+        snapshots.ifPresent("overgrown", overgrown -> overgrown
+                .skipRender(sheared)
+                .skipChildrenRender(sheared));
+
+        snapshots.ifPresent("head", head -> head
+                .setRotX(-state.xRot * Mth.DEG_TO_RAD)
+                .setRotY(-state.yRot * Mth.DEG_TO_RAD));
     }
 }

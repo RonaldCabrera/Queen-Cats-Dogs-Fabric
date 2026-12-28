@@ -1,81 +1,53 @@
 package net.pevori.queencats.item;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.SpawnEggItem;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Rarity;
+import java.util.function.Function;
+
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SpawnEggItem;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.ModEntities;
 
 public class ModItems {
-    public static final Item GOLDEN_FISH = registerItem("golden_fish", 
-        new GlintedItem(new Item.Settings().food(ModFoodComponents.GOLDEN_FISH))
-    );
+    public static final Item GOLDEN_FISH = registerItem("golden_fish", GlintedItem::new,
+            new Item.Properties().food(ModFoodComponents.GOLDEN_FISH, ModFoodComponents.GOLDEN_FISH_CONSUMABLE));
 
-    public static final Item GOLDEN_BONE = registerItem("golden_bone", 
-        new GlintedItem(new Item.Settings())
-    );
+    public static final Item GOLDEN_BONE = registerItem("golden_bone", GlintedItem::new, new Item.Properties());
+    public static final Item GOLDEN_WHEAT = registerItem("golden_wheat", GlintedItem::new, new Item.Properties());
+    public static final Item KEMOMIMI_POTION = registerItem("kemomimi_potion", KemomimiPotion::new,
+            new Item.Properties().rarity(Rarity.EPIC));
 
-    public static final Item GOLDEN_WHEAT = registerItem("golden_wheat",
-            new GlintedItem(new Item.Settings())
-    );
+    public static final Item QUEEN_CAT_SPAWN_EGG = spawnEgg("queen_cat", ModEntities.QUEEN_CAT);
+    public static final Item PRINCESS_CAT_SPAWN_EGG = spawnEgg("princess_cat", ModEntities.PRINCESS_CAT);
+    public static final Item QUEEN_DOG_SPAWN_EGG = spawnEgg("queen_dog", ModEntities.QUEEN_DOG);
+    public static final Item PRINCESS_DOG_SPAWN_EGG = spawnEgg("princess_dog", ModEntities.PRINCESS_DOG);
+    public static final Item QUEEN_BUNNY_SPAWN_EGG = spawnEgg("queen_bunny", ModEntities.QUEEN_BUNNY);
+    public static final Item PRINCESS_BUNNY_SPAWN_EGG = spawnEgg("princess_bunny", ModEntities.PRINCESS_BUNNY);
+    public static final Item QUEEN_COW_SPAWN_EGG = spawnEgg("queen_cow", ModEntities.QUEEN_COW);
+    public static final Item PRINCESS_COW_SPAWN_EGG = spawnEgg("princess_cow", ModEntities.PRINCESS_COW);
+    public static final Item QUEEN_SHEEP_SPAWN_EGG = spawnEgg("queen_sheep", ModEntities.QUEEN_SHEEP);
+    public static final Item PRINCESS_SHEEP_SPAWN_EGG = spawnEgg("princess_sheep", ModEntities.PRINCESS_SHEEP);
 
-    public static final Item KEMOMIMI_POTION = registerItem("kemomimi_potion", 
-        new KemomimiPotion(new Item.Settings().rarity(Rarity.EPIC))
-    );
-
-    public static final Item QUEEN_CAT_SPAWN_EGG = registerItem("queen_cat_spawn_egg",
-        new SpawnEggItem(ModEntities.QUEEN_CAT, 0xF3F7FA, 0xB9EDFE, new Item.Settings())
-    );
-
-    public static final Item PRINCESS_CAT_SPAWN_EGG = registerItem("princess_cat_spawn_egg",
-        new SpawnEggItem(ModEntities.PRINCESS_CAT, 0xF3F7FA, 0xB9EDFE, new Item.Settings())
-    );
-
-    public static final Item QUEEN_DOG_SPAWN_EGG = registerItem("queen_dog_spawn_egg",
-        new SpawnEggItem(ModEntities.QUEEN_DOG, 0xF3F7FA, 0x844204, new Item.Settings())
-    );
-
-    public static final Item PRINCESS_DOG_SPAWN_EGG = registerItem("princess_dog_spawn_egg",
-        new SpawnEggItem(ModEntities.PRINCESS_DOG, 0xF3F7FA, 0x844204, new Item.Settings())
-    );
-
-    public static final Item QUEEN_BUNNY_SPAWN_EGG = registerItem("queen_bunny_spawn_egg",
-        new SpawnEggItem(ModEntities.QUEEN_BUNNY, 0xF3F7FA, 0xA020F0, new Item.Settings())
-    );
-
-    public static final Item PRINCESS_BUNNY_SPAWN_EGG = registerItem("princess_bunny_spawn_egg",
-        new SpawnEggItem(ModEntities.PRINCESS_BUNNY, 0xF3F7FA, 0xDB68ED, new Item.Settings())
-    );
-
-    public static final Item QUEEN_COW_SPAWN_EGG = registerItem("queen_cow_spawn_egg",
-        new SpawnEggItem(ModEntities.QUEEN_COW, 0xF3F7FA, 0x403424, new Item.Settings())
-    );
-
-    public static final Item PRINCESS_COW_SPAWN_EGG = registerItem("princess_cow_spawn_egg",
-        new SpawnEggItem(ModEntities.PRINCESS_COW, 0xF3F7FA, 0x403424, new Item.Settings())
-    );
-
-    public static final Item QUEEN_SHEEP_SPAWN_EGG = registerItem("queen_sheep_spawn_egg",
-        new SpawnEggItem(ModEntities.QUEEN_SHEEP, 0xF3F7FA, 0xB1ADA4, new Item.Settings())
-    );
-
-    public static final Item PRINCESS_SHEEP_SPAWN_EGG = registerItem("princess_sheep_spawn_egg",
-        new SpawnEggItem(ModEntities.PRINCESS_SHEEP, 0xF3F7FA, 0xB1ADA4, new Item.Settings())
-    );
-
-    private static Item registerItem(String name, Item item) {
-        return Registry.register(Registries.ITEM, Identifier.of(QueenCats.MOD_ID, name), item);
+    private static Item spawnEgg(String entityName, EntityType<?> type) {
+        return registerItem(entityName + "_spawn_egg", SpawnEggItem::new,
+                new Item.Properties().spawnEgg(type));
     }
 
-    private static Item registerItem(String name, GlintedItem item) {
-        return Registry.register(Registries.ITEM, Identifier.of(QueenCats.MOD_ID, name), item);
+    private static Item registerItem(String name, Function<Item.Properties, Item> factory,
+                                     Item.Properties properties) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, name));
+
+        return Registry.register(BuiltInRegistries.ITEM, key, factory.apply(properties.setId(key)));
     }
 
     public static void registerModItems() {
         QueenCats.LOGGER.info("Registering Mod Items for " + QueenCats.MOD_ID);
     }
-
 }

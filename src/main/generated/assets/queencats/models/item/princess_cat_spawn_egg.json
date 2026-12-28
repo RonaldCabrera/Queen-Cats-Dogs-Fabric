@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "queencats:item/princess_cat_spawn_egg"
+  }
+}

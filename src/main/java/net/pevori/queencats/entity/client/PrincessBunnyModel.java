@@ -1,39 +1,30 @@
 package net.pevori.queencats.entity.client;
 
-import net.minecraft.util.Identifier;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.resources.Identifier;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.PrincessBunnyEntity;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
 
 public class PrincessBunnyModel extends GeoModel<PrincessBunnyEntity> {
+    private static final Identifier MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_bunny_children");
+    private static final Identifier ANIMATION =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_bunny");
+
     @Override
-    public Identifier getModelResource(PrincessBunnyEntity object) {
-        return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_bunny_children.geo.json");
+    public Identifier getModelResource(GeoRenderState renderState) {
+        return MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(PrincessBunnyEntity object) {
-        return PrincessBunnyRenderer.LOCATION_BY_VARIANT.get(object.getVariant());
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        // Chosen in PrincessBunnyRenderer.addRenderData
+        return renderState.getGeckolibData(PrincessBunnyRenderer.TEXTURE);
     }
 
     @Override
     public Identifier getAnimationResource(PrincessBunnyEntity animatable) {
-        return Identifier.of(QueenCats.MOD_ID, "animations/humanoid_bunny.animation.json");
-    }
-
-    @Override
-    public void setCustomAnimations(PrincessBunnyEntity animatable, long instanceId, AnimationState<PrincessBunnyEntity> animationState) {
-        super.setCustomAnimations(animatable, instanceId, animationState);
-
-        var head = getAnimationProcessor().getBone("head");
-        EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
-
-        if (head != null) {
-            head.setRotX(entityData.headPitch() * ((float) Math.PI / 180F));
-            head.setRotY(entityData.netHeadYaw() * ((float) Math.PI / 180F));
-        }
+        return ANIMATION;
     }
 }

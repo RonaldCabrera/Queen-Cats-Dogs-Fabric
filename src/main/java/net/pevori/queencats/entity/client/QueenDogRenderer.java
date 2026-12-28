@@ -1,47 +1,70 @@
 package net.pevori.queencats.entity.client;
 
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import com.google.common.collect.Maps;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.QueenDogEntity;
 import net.pevori.queencats.entity.variant.HumanoidDogVariant;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
-
 import org.jetbrains.annotations.Nullable;
+
 import java.util.Map;
 
-public class QueenDogRenderer extends GeoEntityRenderer<QueenDogEntity> {
-    public static final Map<HumanoidDogVariant, Identifier> LOCATION_BY_VARIANT =
-    Util.make(Maps.newEnumMap(HumanoidDogVariant.class), (map) -> {
-        map.put(HumanoidDogVariant.SHIRO,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_dog/humanoid_dog_shiro.png"));
-        map.put(HumanoidDogVariant.HUSKY,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_dog/humanoid_dog_husky.png"));
-        map.put(HumanoidDogVariant.CREAM,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_dog/humanoid_dog_cream.png"));
-        map.put(HumanoidDogVariant.GRAY,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_dog/humanoid_dog_gray.png"));
-    });
+public class QueenDogRenderer<R extends LivingEntityRenderState & GeoRenderState>
+        extends GeoEntityRenderer<QueenDogEntity, R> {
 
-    public QueenDogRenderer(EntityRendererFactory.Context ctx) {
+    public static final Map<HumanoidDogVariant, Identifier> LOCATION_BY_VARIANT =
+            Util.make(Maps.newEnumMap(HumanoidDogVariant.class), map -> {
+                map.put(HumanoidDogVariant.SHIRO, texture("husky"));
+                map.put(HumanoidDogVariant.HUSKY, texture("shiro"));
+                map.put(HumanoidDogVariant.CREAM, texture("cream"));
+                map.put(HumanoidDogVariant.GRAY, texture("gray"));
+            });
+
+    public static final Identifier DOOG_TEXTURE = texture("doog");
+
+    static final DataTicket<Identifier> TEXTURE =
+            DataTicket.create("queencats_queen_dog_texture", Identifier.class);
+
+    static final DataTicket<Boolean> ARMORED =
+            DataTicket.create("queencats_queen_dog_armored", Boolean.class);
+
+    public QueenDogRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new QueenDogModel());
     }
 
-    @Override
-    public Identifier getTextureLocation(QueenDogEntity instance) {
-        if(instance.hasHoloNameEasterEgg()) {
-            return Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_dog/humanoid_dog_doog.png");
-        }
+    private static Identifier texture(String name) {
+        return Identifier.fromNamespaceAndPath(QueenCats.MOD_ID,
+                "textures/entity/queen_dog/humanoid_dog_" + name + ".png");
+    }
 
-        return LOCATION_BY_VARIANT.get(instance.getVariant());
+    // The only point where the entity is available: copy what rendering needs.
+    @Override
+    public void addRenderData(QueenDogEntity animatable, @Nullable Void relatedObject, R renderState, float partialTick) {
+        Identifier chosen = animatable.isDoog()
+                ? DOOG_TEXTURE
+                : LOCATION_BY_VARIANT.getOrDefault(animatable.getVariant(), LOCATION_BY_VARIANT.get(HumanoidDogVariant.SHIRO));
+
+        renderState.addGeckolibData(TEXTURE, chosen);
+        renderState.addGeckolibData(ARMORED, animatable.hasItemInSlot(EquipmentSlot.CHEST));
     }
 
     @Override
-    public RenderLayer getRenderType(QueenDogEntity animatable, Identifier texture, @Nullable VertexConsumerProvider bufferSource, float partialTick) {
-        return super.getRenderType(animatable, texture, bufferSource, partialTick);
+    public void adjustModelBonesForRender(RenderPassInfo<R> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+
+        R state = renderPassInfo.renderState();
+        snapshots.ifPresent("head", head -> head
+                .setRotX(-state.xRot * Mth.DEG_TO_RAD)
+                .setRotY(-state.yRot * Mth.DEG_TO_RAD));
     }
 }

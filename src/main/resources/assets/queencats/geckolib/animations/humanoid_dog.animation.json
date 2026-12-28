@@ -1,0 +1,82 @@
+{
+	"format_version": "1.8.0",
+	"animations": {
+		"animation.humanoiddog.idle": {
+			"loop": true,
+			"animation_length": 2.375,
+			"bones": {
+				"tail": {
+					"rotation": [0, "math.sin(query.anim_time*150)*25", 0]
+				},
+				"head": {
+					"position": [0, "math.sin(query.anim_time*75)*0.10", 0]
+				},
+				"rightChest": {
+					"position": [0, 0, 0]
+				},
+				"rightArmBase": {
+					"rotation": [0, 0, "math.sin(query.anim_time*150)*-5"]
+				},
+				"leftArmBase": {
+					"rotation": [0, 0, "math.sin(query.anim_time*150)*5"]
+				}
+			}
+		},
+		"animation.humanoiddog.walk": {
+			"loop": true,
+			"animation_length": 2.375,
+			"bones": {
+				"leftLeg": {
+					"rotation": ["math.sin(query.anim_time*450)*-25", 0, 0]
+				},
+				"rightLeg": {
+					"rotation": ["math.sin(query.anim_time*450)*25", 0, 0]
+				},
+				"tail": {
+					"rotation": [0, "math.sin(query.anim_time*300)*25", 0]
+				},
+				"rightArmBase": {
+					"rotation": ["math.sin(query.anim_time*450)*25", 0, 0]
+				},
+				"leftArmBase": {
+					"rotation": ["math.sin(query.anim_time*450)*-25", 0, 0]
+				}
+			}
+		},
+		"animation.humanoiddog.sitting": {
+			"loop": true,
+			"animation_length": 16.58333,
+			"bones": {
+				"rightLeg": {
+					"rotation": ["-87", "8", "0"]
+				},
+				"leftLeg": {
+					"rotation": ["-87", "-8", "0"]
+				},
+				"all": {
+					"position": [0, -7, 0]
+				},
+				"head": {
+					"rotation": [0, 0, 0],
+					"position": [0, 0, 0]
+				},
+				"body": {
+					"rotation": [1, 0, 0]
+				}
+			}
+		},
+		"animation.humanoiddog.attack": {
+			"loop": true,
+			"animation_length": 0.45833,
+			"bones": {
+				"rightArm": {
+					"rotation": ["math.sin(query.anim_time*400)*-100", "math.sin(query.anim_time*400)*-10", 0]
+				},
+				"leftArm": {
+					"rotation": ["math.sin(query.anim_time*400)*-100", "math.sin(query.anim_time*400)*10", 0]
+				}
+			}
+		}
+	},
+	"geckolib_format_version": 2
+}

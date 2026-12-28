@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "queencats:item/queen_bunny_spawn_egg"
+  }
+}

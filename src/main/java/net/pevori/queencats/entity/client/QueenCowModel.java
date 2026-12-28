@@ -1,43 +1,33 @@
 package net.pevori.queencats.entity.client;
 
-import net.minecraft.util.Identifier;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.resources.Identifier;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.QueenCowEntity;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
 
 public class QueenCowModel extends GeoModel<QueenCowEntity> {
-    @Override
-    public Identifier getModelResource(QueenCowEntity entity) {
-        if(entity.hasArmorInSlot()) {
-            return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_cow_armor.geo.json");
-        }
+    private static final Identifier MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cow");
+    private static final Identifier ARMOR_MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cow_armor");
 
-        return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_cow.geo.json");
+    private static final Identifier ANIMATION =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cow");
+
+    @Override
+    public Identifier getModelResource(GeoRenderState renderState) {
+        return renderState.getOrDefaultGeckolibData(QueenCowRenderer.ARMORED, false) ? ARMOR_MODEL : MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(QueenCowEntity object) {
-        return QueenCowRenderer.LOCATION_BY_VARIANT.get(object.getVariant());
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        // Chosen in QueenCowRenderer.addRenderData
+        return renderState.getGeckolibData(QueenCowRenderer.TEXTURE);
     }
 
     @Override
     public Identifier getAnimationResource(QueenCowEntity animatable) {
-        return Identifier.of(QueenCats.MOD_ID, "animations/humanoid_cow.animation.json");
-    }
-
-    @Override
-    public void setCustomAnimations(QueenCowEntity animatable, long instanceId, AnimationState<QueenCowEntity> animationState) {
-        super.setCustomAnimations(animatable, instanceId, animationState);
-
-        var head = getAnimationProcessor().getBone("head");
-        EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
-
-        if (head != null) {
-            head.setRotX(entityData.headPitch() * ((float) Math.PI / 180F));
-            head.setRotY(entityData.netHeadYaw() * ((float) Math.PI / 180F));
-        }
+        return ANIMATION;
     }
 }

@@ -1,44 +1,33 @@
 package net.pevori.queencats.entity.client;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.util.Identifier;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.resources.Identifier;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.QueenDogEntity;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
 
 public class QueenDogModel extends GeoModel<QueenDogEntity> {
-    @Override
-    public Identifier getModelResource(QueenDogEntity object) {
-        if(object.hasStackEquipped(EquipmentSlot.CHEST)) {
-            return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_dog_armor.geo.json");
-        }
+    private static final Identifier MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_dog");
+    private static final Identifier ARMOR_MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_dog_armor");
 
-        return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_dog.geo.json");
+    private static final Identifier ANIMATION =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_dog");
+
+    @Override
+    public Identifier getModelResource(GeoRenderState renderState) {
+        return renderState.getOrDefaultGeckolibData(QueenDogRenderer.ARMORED, false) ? ARMOR_MODEL : MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(QueenDogEntity queenDogEntity) {
-        return QueenDogRenderer.LOCATION_BY_VARIANT.get(queenDogEntity.getVariant());
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        // Chosen in QueenDogRenderer.addRenderData
+        return renderState.getGeckolibData(QueenDogRenderer.TEXTURE);
     }
 
     @Override
     public Identifier getAnimationResource(QueenDogEntity animatable) {
-        return Identifier.of(QueenCats.MOD_ID, "animations/humanoid_dog.animation.json");
-    }
-
-    @Override
-    public void setCustomAnimations(QueenDogEntity animatable, long instanceId, AnimationState<QueenDogEntity> animationState) {
-        super.setCustomAnimations(animatable, instanceId, animationState);
-
-        var head = getAnimationProcessor().getBone("head");
-        EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
-
-        if (head != null) {
-            head.setRotX(entityData.headPitch() * ((float) Math.PI / 180F));
-            head.setRotY(entityData.netHeadYaw() * ((float) Math.PI / 180F));
-        }
+        return ANIMATION;
     }
 }

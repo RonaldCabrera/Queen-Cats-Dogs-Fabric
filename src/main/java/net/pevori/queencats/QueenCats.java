@@ -6,9 +6,9 @@ import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRe
 import net.pevori.queencats.config.QueenCatsConfig;
 import net.pevori.queencats.entity.ModEntities;
 import net.pevori.queencats.entity.custom.*;
+import net.pevori.queencats.gui.menu.ModMenuTypes;
 import net.pevori.queencats.item.ModItemGroup;
 import net.pevori.queencats.item.ModItems;
-import net.pevori.queencats.screen.ModScreenHandlers;
 import net.pevori.queencats.sound.ModSounds;
 
 import org.slf4j.Logger;
@@ -28,7 +28,7 @@ public class QueenCats implements ModInitializer {
 
 		ModEntities.registerModEntities();
 
-		ModScreenHandlers.registerScreenHandlers();
+		ModMenuTypes.registerMenus();
 
 		MidnightConfig.init(MOD_ID, QueenCatsConfig.class);
 
@@ -38,8 +38,8 @@ public class QueenCats implements ModInitializer {
 		FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_DOG, QueenDogEntity.setAttributes());
 		FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_DOG, PrincessDogEntity.setAttributes());
 
-		FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_BUNNY, QueenDogEntity.setAttributes());
-		FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_BUNNY, PrincessDogEntity.setAttributes());
+		FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_BUNNY, QueenBunnyEntity.setAttributes());
+		FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_BUNNY, PrincessBunnyEntity.setAttributes());
 
 		FabricDefaultAttributeRegistry.register(ModEntities.QUEEN_COW, QueenCowEntity.setAttributes());
 		FabricDefaultAttributeRegistry.register(ModEntities.PRINCESS_COW, PrincessCowEntity.setAttributes());

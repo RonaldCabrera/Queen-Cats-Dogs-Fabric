@@ -1,39 +1,30 @@
 package net.pevori.queencats.entity.client;
 
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.resources.Identifier;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.PrincessCatEntity;
-import net.minecraft.util.Identifier;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
+
 
 public class PrincessCatModel extends GeoModel<PrincessCatEntity> {
+    private static final Identifier MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cat_children");
+    private static final Identifier ANIMATION =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cat");
+
     @Override
-    public Identifier getModelResource(PrincessCatEntity object) {
-        return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_cat_children.geo.json");
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        return renderState.getGeckolibData(PrincessCatRenderer.TEXTURE);
     }
 
     @Override
-    public Identifier getTextureResource(PrincessCatEntity object) {
-        return PrincessCatRenderer.LOCATION_BY_VARIANT.get(object.getVariant());
+    public Identifier getModelResource(GeoRenderState renderState) {
+        return MODEL;
     }
 
     @Override
     public Identifier getAnimationResource(PrincessCatEntity animatable) {
-        return Identifier.of(QueenCats.MOD_ID, "animations/humanoid_cat.animation.json");
-    }
-
-    @Override
-    public void setCustomAnimations(PrincessCatEntity animatable, long instanceId, AnimationState<PrincessCatEntity> animationState) {
-        super.setCustomAnimations(animatable, instanceId, animationState);
-
-        var head = this.getAnimationProcessor().getBone("head");
-        EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
-
-        if (head != null) {
-            head.setPivotX(entityData.headPitch() * ((float) Math.PI / 180F));
-            head.setPivotY(entityData.netHeadYaw() * ((float) Math.PI / 180F));
-        }
+        return ANIMATION;
     }
 }

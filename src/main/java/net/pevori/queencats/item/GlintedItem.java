@@ -1,32 +1,27 @@
 package net.pevori.queencats.item;
 
-import java.util.List;
+import java.util.function.Consumer;
 
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.tooltip.TooltipType;
-import net.minecraft.text.Text;
-import net.minecraft.util.UseAction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 public class GlintedItem extends Item {
 
-    public GlintedItem(Settings settings) {
+    public GlintedItem(Properties settings) {
         super(settings);
     }
     
     @Override
-    public boolean hasGlint(ItemStack stack) {
+    public boolean isFoil(ItemStack stack) {
         return true;
     }
 
     @Override
-    public void appendTooltip(ItemStack stack, TooltipContext context, List<Text> tooltip, TooltipType type) {
-        tooltip.add(Text.translatable("item.queencats.glinted_item_tooltip"));
-        super.appendTooltip(stack, context, tooltip, type);
-    }
-
-    @Override
-    public UseAction getUseAction(ItemStack stack) {
-        return super.getUseAction(stack);
+    public void appendHoverText(ItemStack itemStack, TooltipContext context, TooltipDisplay display, Consumer<Component> builder, TooltipFlag tooltipFlag) {
+        builder.accept(Component.translatable("item.queencats.glinted_item_tooltip"));
+        super.appendHoverText(itemStack, context, display, builder, tooltipFlag);
     }
 }

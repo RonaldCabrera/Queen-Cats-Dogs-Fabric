@@ -1,50 +1,35 @@
 package net.pevori.queencats.entity.client;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.util.Identifier;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.resources.Identifier;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.QueenSheepEntity;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
 
-public class QueenSheepModel  extends GeoModel<QueenSheepEntity> {
+public class QueenSheepModel extends GeoModel<QueenSheepEntity> {
+    private static final Identifier MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_sheep");
+    private static final Identifier ARMOR_MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_sheep_armor");
+
+    private static final Identifier ANIMATION =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_sheep");
+
+    private static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "textures/entity/queen_sheep/humanoid_sheep.png");
+
     @Override
-    public Identifier getModelResource(QueenSheepEntity object) {
-        if(object.hasStackEquipped(EquipmentSlot.CHEST)) {
-            return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_sheep_armor.geo.json");
-        }
-
-        return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_sheep.geo.json");
+    public Identifier getModelResource(GeoRenderState renderState) {
+        return renderState.getOrDefaultGeckolibData(QueenSheepRenderer.ARMORED, false) ? ARMOR_MODEL : MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(QueenSheepEntity queenEntity) {
-        return Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_sheep/humanoid_sheep.png");
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        return TEXTURE;
     }
 
     @Override
     public Identifier getAnimationResource(QueenSheepEntity animatable) {
-        return Identifier.of(QueenCats.MOD_ID, "animations/humanoid_sheep.animation.json");
-    }
-
-    @Override
-    public void setCustomAnimations(QueenSheepEntity animatable, long instanceId, AnimationState<QueenSheepEntity> animationState) {
-        super.setCustomAnimations(animatable, instanceId, animationState);
-
-        var head = getAnimationProcessor().getBone("head");
-        var overgrown = getAnimationProcessor().getBone("overgrown");
-
-        if (overgrown != null) {
-            overgrown.setHidden(animatable.isSheared());
-        }
-
-        EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
-
-        if (head != null) {
-            head.setRotX(entityData.headPitch() * ((float) Math.PI / 180F));
-            head.setRotY(entityData.netHeadYaw() * ((float) Math.PI / 180F));
-        }
+        return ANIMATION;
     }
 }

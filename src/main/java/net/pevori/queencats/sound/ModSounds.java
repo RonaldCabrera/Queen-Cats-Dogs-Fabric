@@ -1,9 +1,9 @@
 package net.pevori.queencats.sound;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.pevori.queencats.QueenCats;
 
 public class ModSounds {
@@ -38,8 +38,8 @@ public class ModSounds {
     public static SoundEvent HUMANOID_ENTITY_SILENT = registerSoundEvent("humanoid_entity_silent");
 
     private static SoundEvent registerSoundEvent(String name) {
-        Identifier id = Identifier.of(QueenCats.MOD_ID, name);
-        return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
+        Identifier id = Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, name);
+        return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
     }
 
     public static SoundEvent soundEventByConfig(boolean config, SoundEvent entitySound) {

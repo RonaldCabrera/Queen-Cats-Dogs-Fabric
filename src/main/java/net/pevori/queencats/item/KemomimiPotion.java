@@ -1,66 +1,71 @@
 package net.pevori.queencats.item;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.passive.*;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
 import net.minecraft.util.Util;
-import net.pevori.queencats.QueenCats;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.feline.Cat;
+import net.minecraft.world.entity.animal.rabbit.Rabbit;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.animal.wolf.Wolf;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.pevori.queencats.entity.ModEntities;
 import net.pevori.queencats.entity.custom.*;
 import net.pevori.queencats.entity.variant.*;
 
 public class KemomimiPotion extends GlintedItem{
-    public KemomimiPotion(Settings settings) {
+    public KemomimiPotion(Properties settings) {
         super(settings);
     }
 
     @Override
-    public ActionResult useOnEntity(ItemStack stack, PlayerEntity player, LivingEntity entity, Hand hand) {
-        if(!player.getWorld().isClient()) {
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity entity, InteractionHand hand) {
+        if(!player.level().isClientSide()) {
             if(!entity.isAlive()) {
-                return ActionResult.PASS;
+                return InteractionResult.PASS;
             }
 
             switch (entity) {
-                case CatEntity catEntity -> {
+                case Cat catEntity -> {
                     HumanoidCatEntity humanoidCatEntity = catEntity.isBaby()
-                            ? ModEntities.PRINCESS_CAT.create(catEntity.getWorld())
-                            : ModEntities.QUEEN_CAT.create(catEntity.getWorld());
+                            ? ModEntities.PRINCESS_CAT.create(catEntity.level(), EntitySpawnReason.CONVERSION)
+                            : ModEntities.QUEEN_CAT.create(catEntity.level(), EntitySpawnReason.CONVERSION);
 
                     var animalVariant = Util.getRandom(HumanoidCatVariant.values(), player.getRandom());
                     spawnHumanoidAnimal(humanoidCatEntity, catEntity, player, animalVariant);
                 }
-                case WolfEntity wolfEntity -> {
+                case Wolf wolfEntity -> {
                     HumanoidDogEntity humanoidDogEntity = wolfEntity.isBaby()
-                            ? ModEntities.PRINCESS_DOG.create(wolfEntity.getWorld())
-                            : ModEntities.QUEEN_DOG.create(wolfEntity.getWorld());
+                            ? ModEntities.PRINCESS_DOG.create(wolfEntity.level(), EntitySpawnReason.CONVERSION)
+                            : ModEntities.QUEEN_DOG.create(wolfEntity.level(), EntitySpawnReason.CONVERSION);
 
                     var animalVariant = Util.getRandom(HumanoidDogVariant.values(), player.getRandom());
                     spawnHumanoidAnimal(humanoidDogEntity, wolfEntity, player, animalVariant);
                 }
-                case RabbitEntity rabbitEntity -> {
+                case Rabbit rabbitEntity -> {
                     HumanoidBunnyEntity humanoidBunnyEntity = rabbitEntity.isBaby()
-                            ? ModEntities.PRINCESS_BUNNY.create(rabbitEntity.getWorld())
-                            : ModEntities.QUEEN_BUNNY.create(rabbitEntity.getWorld());
+                            ? ModEntities.PRINCESS_BUNNY.create(rabbitEntity.level(), EntitySpawnReason.CONVERSION)
+                            : ModEntities.QUEEN_BUNNY.create(rabbitEntity.level(), EntitySpawnReason.CONVERSION);
 
                     var animalVariant = Util.getRandom(HumanoidBunnyVariant.values(), player.getRandom());
                     spawnHumanoidAnimal(humanoidBunnyEntity, rabbitEntity, player, animalVariant);
                 }
-                case CowEntity cowEntity -> {
+                case Cow cowEntity -> {
                     HumanoidCowEntity humanoidCowEntity = cowEntity.isBaby()
-                            ? ModEntities.PRINCESS_COW.create(cowEntity.getWorld())
-                            : ModEntities.QUEEN_COW.create(cowEntity.getWorld());
+                            ? ModEntities.PRINCESS_COW.create(cowEntity.level(), EntitySpawnReason.CONVERSION)
+                            : ModEntities.QUEEN_COW.create(cowEntity.level(), EntitySpawnReason.CONVERSION);
 
                     var animalVariant = Util.getRandom(HumanoidCowVariant.values(), player.getRandom());
                     spawnHumanoidAnimal(humanoidCowEntity, cowEntity, player, animalVariant);
                 }
-                case SheepEntity sheepEntity -> {
+                case Sheep sheepEntity -> {
                     HumanoidSheepEntity humanoidSheepEntity = sheepEntity.isBaby()
-                            ? ModEntities.PRINCESS_SHEEP.create(sheepEntity.getWorld())
-                            : ModEntities.QUEEN_SHEEP.create(sheepEntity.getWorld());
+                            ? ModEntities.PRINCESS_SHEEP.create(sheepEntity.level(), EntitySpawnReason.CONVERSION)
+                            : ModEntities.QUEEN_SHEEP.create(sheepEntity.level(), EntitySpawnReason.CONVERSION);
 
                     humanoidSheepEntity.setColor(sheepEntity.getColor());
                     spawnHumanoidAnimal(humanoidSheepEntity, sheepEntity, player);
@@ -69,47 +74,32 @@ public class KemomimiPotion extends GlintedItem{
                 }
             }
 
-            return ActionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         }
 
-        return ActionResult.PASS;
+        return InteractionResult.PASS;
     }
 
-    public void spawnHumanoidAnimal(HumanoidAnimalEntity humanoidAnimalEntity, AnimalEntity animalEntity, PlayerEntity player) {
-        humanoidAnimalEntity.refreshPositionAndAngles(animalEntity.getX(), animalEntity.getY(), animalEntity.getZ(), animalEntity.getYaw(), animalEntity.getPitch());
-        humanoidAnimalEntity.setAiDisabled(animalEntity.isAiDisabled());
+    public void spawnHumanoidAnimal(HumanoidAnimalEntity humanoid, Animal animal, Player player) {
+        humanoid.teleportTo(animal.getX(), animal.getY(), animal.getZ());
+        humanoid.setNoAi(animal.isNoAi());
 
-        if (animalEntity.hasCustomName()) {
-            humanoidAnimalEntity.setCustomName(animalEntity.getCustomName());
-            humanoidAnimalEntity.setCustomNameVisible(animalEntity.isCustomNameVisible());
+        if (animal.hasCustomName()) {
+            humanoid.setCustomName(animal.getCustomName());
+            humanoid.setCustomNameVisible(animal.isCustomNameVisible());
         }
 
-        humanoidAnimalEntity.setPersistent();
-        humanoidAnimalEntity.setOwnerUuid(player.getUuid());
-        humanoidAnimalEntity.setTamed(true, true);
-        humanoidAnimalEntity.setSit(true);
+        humanoid.setPersistenceRequired();
+        humanoid.setOwner(player);
+        humanoid.setTame(true, false);
+        humanoid.setOrderedToSit(true);
 
-        animalEntity.getWorld().spawnEntity(humanoidAnimalEntity);
-        animalEntity.discard();
+        animal.level().addFreshEntity(humanoid);
+        animal.discard();
     }
 
-    public void spawnHumanoidAnimal(HumanoidAnimalEntity humanoidAnimalEntity, AnimalEntity animalEntity, PlayerEntity player, HumanoidAnimalVariant variant) {
-        humanoidAnimalEntity.refreshPositionAndAngles(animalEntity.getX(), animalEntity.getY(), animalEntity.getZ(), animalEntity.getYaw(), animalEntity.getPitch());
-        humanoidAnimalEntity.setAiDisabled(animalEntity.isAiDisabled());
-
-        if (animalEntity.hasCustomName()) {
-            humanoidAnimalEntity.setCustomName(animalEntity.getCustomName());
-            humanoidAnimalEntity.setCustomNameVisible(animalEntity.isCustomNameVisible());
-        }
-
-        humanoidAnimalEntity.setPersistent();
-        humanoidAnimalEntity.setOwnerUuid(player.getUuid());
-        humanoidAnimalEntity.setTamed(true, true);
-        humanoidAnimalEntity.setSit(true);
-
-        humanoidAnimalEntity.setVariant(variant);
-
-        animalEntity.getWorld().spawnEntity(humanoidAnimalEntity);
-        animalEntity.discard();
+    public void spawnHumanoidAnimal(HumanoidAnimalEntity humanoid, Animal animal, Player player, HumanoidAnimalVariant variant) {
+        humanoid.setVariant(variant);
+        spawnHumanoidAnimal(humanoid, animal, player);
     }
 }

@@ -1,47 +1,70 @@
 package net.pevori.queencats.entity.client;
 
+import com.geckolib.constant.dataticket.DataTicket;
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.BoneSnapshots;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.base.RenderPassInfo;
 import com.google.common.collect.Maps;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.QueenCatEntity;
 import net.pevori.queencats.entity.variant.HumanoidCatVariant;
 import org.jetbrains.annotations.Nullable;
-import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 import java.util.Map;
 
-public class QueenCatRenderer extends GeoEntityRenderer<QueenCatEntity> {
-    public static final Map<HumanoidCatVariant, Identifier> LOCATION_BY_VARIANT =
-    Util.make(Maps.newEnumMap(HumanoidCatVariant.class), (map) -> {
-        map.put(HumanoidCatVariant.WHITE,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_cat/humanoid_cat_white.png"));
-        map.put(HumanoidCatVariant.BLACK,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_cat/humanoid_cat_black.png"));
-        map.put(HumanoidCatVariant.CALICO,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_cat/humanoid_cat_calico.png"));
-        map.put(HumanoidCatVariant.CALLAS,
-                Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_cat/humanoid_cat_callas.png"));
-    });
+public class QueenCatRenderer<R extends LivingEntityRenderState & GeoRenderState>
+        extends GeoEntityRenderer<QueenCatEntity, R> {
 
-    public QueenCatRenderer(EntityRendererFactory.Context ctx) {
+    public static final Map<HumanoidCatVariant, Identifier> LOCATION_BY_VARIANT =
+            Util.make(Maps.newEnumMap(HumanoidCatVariant.class), map -> {
+                map.put(HumanoidCatVariant.WHITE, texture("white"));
+                map.put(HumanoidCatVariant.BLACK, texture("black"));
+                map.put(HumanoidCatVariant.CALICO, texture("calico"));
+                map.put(HumanoidCatVariant.CALLAS, texture("callas"));
+            });
+
+    public static final Identifier MOGU_TEXTURE = texture("mogu");
+
+    static final DataTicket<Identifier> TEXTURE =
+            DataTicket.create("queencats_queen_cat_texture", Identifier.class);
+
+    static final DataTicket<Boolean> ARMORED =
+            DataTicket.create("queencats_queen_cat_armored", Boolean.class);
+
+    public QueenCatRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new QueenCatModel());
     }
 
-    @Override
-    public Identifier getTextureLocation(QueenCatEntity instance) {
-        if(instance.hasHoloNameEasterEgg()) {
-            return Identifier.of(QueenCats.MOD_ID, "textures/entity/queen_cat/humanoid_cat_mogu.png");
-        }
+    private static Identifier texture(String name) {
+        return Identifier.fromNamespaceAndPath(QueenCats.MOD_ID,
+                "textures/entity/queen_cat/humanoid_cat_" + name + ".png");
+    }
 
-        return LOCATION_BY_VARIANT.get(instance.getVariant());
+    // The only point where the entity is available: copy what rendering needs.
+    @Override
+    public void addRenderData(QueenCatEntity animatable, @Nullable Void relatedObject, R renderState, float partialTick) {
+        Identifier chosen = animatable.isMogu()
+                ? MOGU_TEXTURE
+                : LOCATION_BY_VARIANT.getOrDefault(animatable.getVariant(), LOCATION_BY_VARIANT.get(HumanoidCatVariant.WHITE));
+
+        renderState.addGeckolibData(TEXTURE, chosen);
+        renderState.addGeckolibData(ARMORED, animatable.hasItemInSlot(EquipmentSlot.CHEST));
     }
 
     @Override
-    public RenderLayer getRenderType(QueenCatEntity animatable, Identifier texture, @Nullable VertexConsumerProvider bufferSource, float partialTick) {
-        return super.getRenderType(animatable, texture, bufferSource, partialTick);
+    public void adjustModelBonesForRender(RenderPassInfo<R> renderPassInfo, BoneSnapshots snapshots) {
+        super.adjustModelBonesForRender(renderPassInfo, snapshots);
+
+        R state = renderPassInfo.renderState();
+        snapshots.ifPresent("head", head -> head
+                .setRotX(-state.xRot * Mth.DEG_TO_RAD)
+                .setRotY(-state.yRot * Mth.DEG_TO_RAD));
     }
 }

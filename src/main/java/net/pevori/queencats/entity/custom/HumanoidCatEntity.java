@@ -1,150 +1,184 @@
 package net.pevori.queencats.entity.custom;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.DyeItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-
+import com.geckolib.animatable.GeoEntity;
+import com.geckolib.animatable.instance.AnimatableInstanceCache;
+import com.geckolib.animatable.instance.SingletonAnimatableInstanceCache;
+import com.geckolib.animatable.manager.AnimatableManager;
+import com.geckolib.animation.AnimationController;
+import com.geckolib.animation.RawAnimation;
+import com.geckolib.animation.object.LoopType;
+import com.geckolib.animation.object.PlayState;
+import com.geckolib.animation.state.AnimationTest;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Util;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
 import net.pevori.queencats.config.QueenCatsConfig;
 import net.pevori.queencats.entity.variant.HumanoidCatVariant;
 import net.pevori.queencats.item.ModItems;
 import net.pevori.queencats.sound.ModSounds;
+import org.jetbrains.annotations.Nullable;
 
-import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.animatable.instance.SingletonAnimatableInstanceCache;
-import software.bernie.geckolib.animation.*;
+import java.util.Locale;
 
 public class HumanoidCatEntity extends HumanoidAnimalEntity implements GeoEntity {
-    private final AnimatableInstanceCache factory = new SingletonAnimatableInstanceCache(this);
-    protected final Item itemForTaming = ModItems.GOLDEN_FISH;
-    protected final Ingredient itemForHealing = Ingredient.ofItems(Items.COD, Items.SALMON, ModItems.GOLDEN_FISH);
+    public static final String OKAYU_NAME = "okayu";
 
-    protected static final TrackedData<Boolean> SITTING = DataTracker.registerData(HumanoidCatEntity.class,
-            TrackedDataHandlerRegistry.BOOLEAN);
-    protected static final TrackedData<Integer> DATA_ID_TYPE_VARIANT = DataTracker.registerData(HumanoidCatEntity.class,
-            TrackedDataHandlerRegistry.INTEGER);
+    private static final RawAnimation ANIM_SITTING = RawAnimation.begin().thenLoop("animation.humanoidcat.sitting");
+    private static final RawAnimation ANIM_WALK = RawAnimation.begin().thenLoop("animation.humanoidcat.walk");
+    private static final RawAnimation ANIM_IDLE = RawAnimation.begin().thenLoop("animation.humanoidcat.idle");
+    private static final RawAnimation ANIM_ATTACK =
+            RawAnimation.begin().then("animation.humanoidcat.attack", LoopType.PLAY_ONCE);
 
-    protected HumanoidCatEntity(EntityType<? extends HumanoidAnimalEntity> entityType, World world) {
-        super(entityType, world);
+    private final AnimatableInstanceCache cache = new SingletonAnimatableInstanceCache(this);
+
+    protected Item itemForTaming = ModItems.GOLDEN_FISH;
+    protected Ingredient itemForHealing =
+            Ingredient.of(Items.COD, Items.SALMON, Items.TROPICAL_FISH, ModItems.GOLDEN_FISH);
+
+    protected HumanoidCatEntity(EntityType<? extends HumanoidAnimalEntity> entityType, Level level) {
+        super(entityType, level);
     }
 
+    public boolean isMogu() {
+        return this.getName().getString().toLowerCase(Locale.ROOT).contains(OKAYU_NAME);
+    }
+
+    /* INTERACTION */
     @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        ItemStack itemStack = player.getStackInHand(hand);
-        Item item = itemStack.getItem();
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
 
-        if (this.isTamed()) {
-            if (this.isOwner(player)){
-                if (isBreedingItem(itemStack) && !player.isSneaking()) {
-                    return super.interactMob(player, hand);
-                }
-                else if (item instanceof DyeItem && !player.isSneaking()) {
-                    DyeColor dyeColor = ((DyeItem) item).getColor();
-                    if (dyeColor == DyeColor.BLACK) {
-                        this.setVariant(HumanoidCatVariant.BLACK);
-                    } else if (dyeColor == DyeColor.WHITE) {
-                        this.setVariant(HumanoidCatVariant.WHITE);
-                    } else if (dyeColor == DyeColor.ORANGE) {
-                        this.setVariant(HumanoidCatVariant.CALICO);
-                    } else if (dyeColor == DyeColor.GRAY) {
-                        this.setVariant(HumanoidCatVariant.CALLAS);
-                    }
+        if (this.isFood(stack)) {
+            return super.mobInteract(player, hand);
+        }
 
-                    itemStack.decrementUnlessCreative(1, player);
-                    this.setPersistent();
+        boolean ownerNotSneaking = this.isTame() && this.isOwnedBy(player) && !player.isShiftKeyDown();
 
-                    return ActionResult.success(this.getWorld().isClient());
-                }
-                else if ((itemForHealing.test(itemStack)) && this.getHealth() < getMaxHealth()) {
-                    itemStack.decrementUnlessCreative(1, player);
-
-                    if (!this.getWorld().isClient()) {
-                        this.eat(player, hand, itemStack);
-                        this.heal(10.0f);
-                    }
-
-                    return ActionResult.success(this.getWorld().isClient());
-                } else if (!player.isSneaking() && !this.getWorld().isClient() && hand == Hand.MAIN_HAND) {
-                    setSit(!isSitting());
-                    return ActionResult.SUCCESS;
+        DyeColor dye = stack.get(DataComponents.DYE);
+        HumanoidCatVariant dyedVariant = dye == null ? null : variantForDye(dye);
+        if (dyedVariant != null && this.isOwnedBy(player) && !player.isShiftKeyDown()) {
+            if (!this.level().isClientSide()) {
+                this.setVariant(dyedVariant);
+                this.setPersistenceRequired();
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
                 }
             }
-        }
-        else if (item == itemForTaming) {
-            if (!this.getWorld().isClient()) {
-                this.eat(player, hand, itemStack);
-                this.tryTame(player);
-                this.setPersistent();
-            }
-
-            return ActionResult.SUCCESS;
+            return InteractionResult.CONSUME;
         }
 
-        return super.interactMob(player, hand);
+        // Leave armor for the base class to equip instead of toggling sit.
+        boolean equippingArmor = this.hasArmorSlot() && !this.hasArmorInSlot() && this.isValidArmor(stack);
+
+        if (ownerNotSneaking && !equippingArmor && !this.level().isClientSide() && hand == InteractionHand.MAIN_HAND) {
+            this.setSitting(!this.isSitting());
+            return InteractionResult.SUCCESS;
+        }
+
+        return super.mobInteract(player, hand);
     }
 
-    private PlayState predicate(AnimationState<HumanoidCatEntity> animationState) {
-        if (this.isSitting()) {
-            animationState.getController().setAnimation(RawAnimation.begin().then("animation.humanoidcat.sitting", Animation.LoopType.LOOP));
-            return PlayState.CONTINUE;
-        }
-
-        if(animationState.isMoving()) {
-            animationState.getController().setAnimation(RawAnimation.begin().then("animation.humanoidcat.walk", Animation.LoopType.LOOP));
-            return PlayState.CONTINUE;
-        }
-
-        animationState.getController().setAnimation(RawAnimation.begin().then("animation.humanoidcat.idle", Animation.LoopType.LOOP));
-        return PlayState.CONTINUE;
+    @Nullable
+    private static HumanoidCatVariant variantForDye(DyeColor dye) {
+        return switch (dye) {
+            case BLACK -> HumanoidCatVariant.BLACK;
+            case WHITE -> HumanoidCatVariant.WHITE;
+            case ORANGE -> HumanoidCatVariant.CALICO;
+            case GRAY -> HumanoidCatVariant.CALLAS;
+            default -> null;
+        };
     }
 
-    private PlayState attackPredicate(AnimationState<HumanoidCatEntity> state) {
-        if(this.handSwinging && state.getController().getAnimationState().equals(AnimationController.State.STOPPED)) {
-            state.getController().forceAnimationReset();
-            state.getController().setAnimation(RawAnimation.begin().then("animation.humanoidcat.attack", Animation.LoopType.PLAY_ONCE));
-            this.handSwinging = false;
+    @Nullable
+    protected InteractionResult tryTameWithItem(Player player, ItemStack stack) {
+        if (!stack.is(this.itemForTaming) || this.isTame()) return null;
+        if (this.level().isClientSide()) return InteractionResult.CONSUME;
+
+        this.playSound(this.getEatingSound(stack), 1.0F, 1.0F);
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
         }
 
-        return PlayState.CONTINUE;
+        this.tryTame(player);
+        this.setPersistenceRequired();
+        return InteractionResult.SUCCESS;
     }
 
+    @Nullable
+    protected InteractionResult tryHealWithItem(Player player, ItemStack stack) {
+        if (!this.itemForHealing.test(stack) || !this.isTame() || player.isShiftKeyDown()
+                || this.getHealth() >= this.getMaxHealth()) {
+            return null;
+        }
+        if (this.level().isClientSide()) return InteractionResult.CONSUME;
+
+        this.playSound(this.getEatingSound(stack), 1.0F, 1.0F);
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
+
+        this.heal(10.0F);
+        return InteractionResult.SUCCESS;
+    }
+
+    /* ANIMATIONS */
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "controller",
-                0, this::predicate));
-        controllers.add(new AnimationController<>(this, "attackController",
-                0, this::attackPredicate));
+        controllers.add(new AnimationController<>("controller", 0, this::predicate));
+        controllers.add(new AnimationController<HumanoidCatEntity>("attackController", 0, test -> PlayState.STOP)
+                .triggerableAnim("attack", ANIM_ATTACK));
+    }
+
+    private PlayState predicate(AnimationTest<HumanoidCatEntity> test) {
+        if (this.isSitting()) return test.setAndContinue(ANIM_SITTING);
+        if (test.isMoving()) return test.setAndContinue(ANIM_WALK);
+        return test.setAndContinue(ANIM_IDLE);
+    }
+
+    @Override
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
+        boolean hit = super.doHurtTarget(level, target);
+        if (hit) {
+            this.triggerAnim("attackController", "attack");
+        }
+        return hit;
     }
 
     @Override
     public AnimatableInstanceCache getAnimatableInstanceCache() {
-        return factory;
+        return this.cache;
     }
 
+    /* SOUNDS */
     @Override
     protected SoundEvent getAmbientSound() {
         return ModSounds.soundEventByConfig(QueenCatsConfig.enableHumanoidCatSounds, ModSounds.HUMANOID_CAT_AMBIENT);
     }
 
     @Override
-    public SoundEvent getEatSound(ItemStack stack) {
+    protected SoundEvent getEatingSound(ItemStack stack) {
         return ModSounds.soundEventByConfig(QueenCatsConfig.enableHumanoidCatSounds, ModSounds.HUMANOID_CAT_EAT);
     }
 
@@ -160,63 +194,25 @@ public class HumanoidCatEntity extends HumanoidAnimalEntity implements GeoEntity
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        this.playSound(SoundEvents.ENTITY_WOLF_STEP, 0.15f, 1.0f);
-    }
-
-    @Override
-    protected void eat(PlayerEntity player, Hand hand, ItemStack stack) {
-        if (this.isBreedingItem(stack)) {
-            this.playSound(getEatSound(stack), 1.0F, 1.0F);
-        }
-
-        super.eat(player, hand, stack);
-    }
-
-    /* TAMEABLE ENTITY */
-    public void setSit(boolean sitting) {
-        this.dataTracker.set(SITTING, sitting);
-        super.setSitting(sitting);
-    }
-
-    public boolean isSitting() {
-        return this.dataTracker.get(SITTING);
-    }
-
-    @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        nbt.putBoolean("isSitting", this.dataTracker.get(SITTING));
-        nbt.putInt("Variant", this.getTypeVariant());
-    }
-
-    @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        this.dataTracker.set(SITTING, nbt.getBoolean("isSitting"));
-        this.dataTracker.set(DATA_ID_TYPE_VARIANT, nbt.getInt("Variant"));
-    }
-
-    @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(SITTING, false);
-        builder.add(DATA_ID_TYPE_VARIANT, 0);
+        this.playSound(SoundEvents.WOLF_STEP.value(), 0.15F, 1.0F);
     }
 
     /* VARIANTS */
+    @Override
     public HumanoidCatVariant getVariant() {
-        return HumanoidCatVariant.byId(this.getTypeVariant() & 255);
+        return HumanoidCatVariant.byId(this.entityData.get(DATA_ID_TYPE_VARIANT) & 255);
     }
 
-    protected int getTypeVariant() {
-        return this.dataTracker.get(DATA_ID_TYPE_VARIANT);
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("isSitting", Codec.BOOL).ifPresent(this::setSitting);
     }
 
-    public void setVariant(HumanoidCatVariant variant) {
-        this.dataTracker.set(DATA_ID_TYPE_VARIANT, variant.getId() & 255);
-    }
-
-    public boolean hasHoloNameEasterEgg() {
-        return (this.hasCustomName() && this.getName().getString().toLowerCase().contains("okayu"));
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
+                                        EntitySpawnReason spawnReason, @Nullable SpawnGroupData groupData) {
+        this.setVariant(Util.getRandom(HumanoidCatVariant.values(), this.random));
+        return super.finalizeSpawn(level, difficulty, spawnReason, groupData);
     }
 }

@@ -1,112 +1,117 @@
 package net.pevori.queencats.entity.custom;
 
-import net.minecraft.entity.EntityData;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.mob.AbstractSkeletonEntity;
-import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Util;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.ServerWorldAccess;
-import net.minecraft.world.World;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.ConversionParams;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.monster.skeleton.AbstractSkeleton;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import net.pevori.queencats.entity.ModEntities;
-import net.pevori.queencats.entity.variant.HumanoidDogVariant;
 import net.pevori.queencats.item.ModItems;
-
 import org.jetbrains.annotations.Nullable;
 
-public class PrincessDogEntity extends HumanoidDogEntity{
-    private final EntityType<QueenDogEntity> grownEntity = ModEntities.QUEEN_DOG;
-
-    public PrincessDogEntity(EntityType<? extends HumanoidDogEntity> entityType, World world) {
-        super(entityType, world);
-    }
-
-    public static DefaultAttributeContainer.Builder setAttributes() {
-        return TameableEntity.createMobAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 20.0D)
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 4.0f)
-                .add(EntityAttributes.GENERIC_ATTACK_SPEED, 1.0f)
-                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3f);
-    }
-
-    protected void initGoals() {
-        super.initGoals();
-
-        this.goalSelector.add(0, new SwimGoal(this));
-        this.goalSelector.add(1, new SitGoal(this));
-        this.goalSelector.add(2, new MeleeAttackGoal(this, 1.25D, false));
-        this.goalSelector.add(3, new FollowOwnerGoal(this, 1.0, 10.0f, 2.0f));
-        this.goalSelector.add(5, new TemptGoal(this, 1.0f, Ingredient.ofItems(ModItems.GOLDEN_BONE), false));
-        this.goalSelector.add(5, new WanderAroundPointOfInterestGoal(this, 1.0f, false));
-        this.goalSelector.add(5, new WanderAroundFarGoal(this, 1.0, 1));
-        this.goalSelector.add(6, new LookAroundGoal(this));
-        this.goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
-        this.targetSelector.add(1, new TrackOwnerAttackerGoal(this));
-        this.targetSelector.add(2, new AttackWithOwnerGoal(this));
-        this.targetSelector.add(4, new ActiveTargetGoal<>(this, AbstractSkeletonEntity.class, false));
+public class PrincessDogEntity extends HumanoidDogEntity {
+    public PrincessDogEntity(EntityType<? extends HumanoidDogEntity> entityType, Level level) {
+        super(entityType, level);
     }
 
     @Override
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData) {
-        HumanoidDogVariant variant = Util.getRandom(HumanoidDogVariant.values(), this.random);
-        setVariant(variant);
-
-        return super.initialize(world, difficulty, spawnReason, entityData);
+    public boolean canFallInLove() {
+        return false;
     }
 
     @Override
-    public boolean isBaby() {
-        return true;
+    public boolean hasArmorSlot() {
+        return false;
+    }
+
+    public static AttributeSupplier.Builder setAttributes() {
+        return TamableAnimal.createAnimalAttributes()
+                .add(Attributes.MAX_HEALTH, 20.0D)
+                .add(Attributes.ATTACK_DAMAGE, 4.0D)
+                .add(Attributes.ATTACK_SPEED, 1.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.3D);
     }
 
     @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        ItemStack itemStack = player.getStackInHand(hand);
-        Item item = itemStack.getItem();
+    protected void registerGoals() {
+        super.registerGoals();
 
-        if (this.isTamed()){
-            if (this.isOwner(player)) {
-                if (item == itemForGrowth && isTamed() && this.isOwner(player) && !player.isSneaking()) {
-                    itemStack.decrementUnlessCreative(1, player);
-                    transformToQueen();
-                    return ActionResult.success(this.getWorld().isClient());
-                }
+        this.goalSelector.addGoal(1, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2D, false));
+        this.goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.0D, 8.0F, 3.0F));
+        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
+        this.goalSelector.addGoal(5, new TemptGoal(this, 1.0D, Ingredient.of(ModItems.GOLDEN_BONE), false));
+        this.goalSelector.addGoal(5, new MoveBackToVillageGoal(this, 1.0D, false));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        this.targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, AbstractSkeleton.class, false));
+    }
+
+    @Override
+    public void setTame(boolean tame, boolean applyTamingSideEffects) {
+        super.setTame(tame, applyTamingSideEffects);
+
+        var maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
+        var attackDamage = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        var moveSpeed = this.getAttribute(Attributes.MOVEMENT_SPEED);
+
+        if (maxHealth != null) maxHealth.setBaseValue(tame ? 40.0D : 20.0D);
+        if (attackDamage != null) attackDamage.setBaseValue(tame ? 3.5D : 2.0D);
+        if (moveSpeed != null) moveSpeed.setBaseValue(0.3D);
+    }
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+
+        InteractionResult result = this.tryGrowthWithItem(player, stack);
+        if (result == null) result = this.tryHealWithItem(player, stack);
+        if (result == null) result = this.tryTameWithItem(player, stack);
+
+        return result != null ? result : super.mobInteract(player, hand);
+    }
+
+    @Nullable
+    private InteractionResult tryGrowthWithItem(Player player, ItemStack stack) {
+        if (!stack.is(this.itemForGrowth) || !this.isTame() || !this.isOwnedBy(player)
+                || player.isShiftKeyDown()) {
+            return null;
+        }
+
+        if (!this.level().isClientSide()) {
+            if (!player.getAbilities().instabuild) {
+                stack.shrink(1);
             }
+            this.startGrowth();
         }
-
-        return super.interactMob(player, hand);
+        return InteractionResult.CONSUME;
     }
 
-    public void transformToQueen() {
-        var variant = this.getVariant();
-        var queenEntity = grownEntity.create(this.getWorld());
+    public void startGrowth() {
+        if (this.level().isClientSide()) return;
 
-        queenEntity.refreshPositionAndAngles(this.getX(), this.getY(), this.getZ(), this.getYaw(), this.getPitch());
-        queenEntity.setAiDisabled(this.isAiDisabled());
-        queenEntity.setInventory(this.inventory);
-
-        if (this.hasCustomName()) {
-            queenEntity.setCustomName(this.getCustomName());
-            queenEntity.setCustomNameVisible(this.isCustomNameVisible());
-        }
-
-        queenEntity.setOwnerUuid(this.getOwnerUuid());
-        queenEntity.setTamed(true, true);
-        queenEntity.setSit(this.isSitting());
-        queenEntity.setVariant(variant);
-        queenEntity.setPersistent();
-
-        this.getWorld().spawnEntity(queenEntity);
-        this.discard();
+        this.convertTo(ModEntities.QUEEN_DOG, ConversionParams.single(this, false, true), queen -> {
+            queen.setInventory(this.inventory);
+            queen.setVariant(this.getVariant());
+            queen.setOwnerReference(this.getOwnerReference());
+            queen.setTame(true, false);
+            queen.setSitting(this.isSitting());
+            queen.setPersistenceRequired();
+        });
     }
 }

@@ -1,43 +1,35 @@
 package net.pevori.queencats.entity.client;
 
-import net.minecraft.util.Identifier;
+import com.geckolib.model.GeoModel;
+import com.geckolib.renderer.base.GeoRenderState;
+import net.minecraft.resources.Identifier;
 import net.pevori.queencats.QueenCats;
 import net.pevori.queencats.entity.custom.QueenCatEntity;
-import software.bernie.geckolib.constant.DataTickets;
-import software.bernie.geckolib.animation.AnimationState;
-import software.bernie.geckolib.model.GeoModel;
-import software.bernie.geckolib.model.data.EntityModelData;
 
 public class QueenCatModel extends GeoModel<QueenCatEntity> {
-    @Override
-    public Identifier getModelResource(QueenCatEntity entity) {
-        if(entity.hasArmorInSlot()) {
-            return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_cat_armor.geo.json");
-        }
+    // Files: assets/queencats/geckolib/models/humanoid_cat.geo.json and humanoid_cat_armor.geo.json
+    private static final Identifier MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cat");
+    private static final Identifier ARMOR_MODEL =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cat_armor");
 
-        return Identifier.of(QueenCats.MOD_ID, "geo/humanoid_cat.geo.json");
+    // File: assets/queencats/geckolib/animations/humanoid_cat.animation.json
+    private static final Identifier ANIMATION =
+            Identifier.fromNamespaceAndPath(QueenCats.MOD_ID, "humanoid_cat");
+
+    @Override
+    public Identifier getModelResource(GeoRenderState renderState) {
+        return renderState.getOrDefaultGeckolibData(QueenCatRenderer.ARMORED, false) ? ARMOR_MODEL : MODEL;
     }
 
     @Override
-    public Identifier getTextureResource(QueenCatEntity object) {
-        return QueenCatRenderer.LOCATION_BY_VARIANT.get(object.getVariant());
+    public Identifier getTextureResource(GeoRenderState renderState) {
+        // Chosen in QueenCatRenderer.addRenderData
+        return renderState.getGeckolibData(QueenCatRenderer.TEXTURE);
     }
 
     @Override
     public Identifier getAnimationResource(QueenCatEntity animatable) {
-        return Identifier.of(QueenCats.MOD_ID, "animations/humanoid_cat.animation.json");
-    }
-
-    @Override
-    public void setCustomAnimations(QueenCatEntity animatable, long instanceId, AnimationState<QueenCatEntity> animationState) {
-        super.setCustomAnimations(animatable, instanceId, animationState);
-
-        var head = getAnimationProcessor().getBone("head");
-        EntityModelData entityData = animationState.getData(DataTickets.ENTITY_MODEL_DATA);
-
-        if (head != null) {
-            head.setRotX(entityData.headPitch() * ((float) Math.PI / 180F));
-            head.setRotY(entityData.netHeadYaw() * ((float) Math.PI / 180F));
-        }
+        return ANIMATION;
     }
 }

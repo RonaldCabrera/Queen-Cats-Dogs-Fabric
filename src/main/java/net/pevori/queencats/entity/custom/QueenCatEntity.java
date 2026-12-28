@@ -1,95 +1,93 @@
 package net.pevori.queencats.entity.custom;
 
-import net.minecraft.entity.EntityData;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.ai.goal.*;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Util;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.ServerWorldAccess;
-import net.minecraft.world.World;
-
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.Level;
 import net.pevori.queencats.entity.ModEntities;
 import net.pevori.queencats.entity.variant.HumanoidCatVariant;
 import net.pevori.queencats.item.ModItems;
-
 import org.jetbrains.annotations.Nullable;
 
-public class QueenCatEntity extends HumanoidCatEntity{
-    public QueenCatEntity(EntityType<? extends HumanoidCatEntity> entityType, World world) {
-        super(entityType, world);
+public class QueenCatEntity extends HumanoidCatEntity {
+    public QueenCatEntity(EntityType<? extends HumanoidCatEntity> entityType, Level level) {
+        super(entityType, level);
+    }
+
+    public static AttributeSupplier.Builder setAttributes() {
+        return TamableAnimal.createAnimalAttributes()
+                .add(Attributes.MAX_HEALTH, 20.0D)
+                .add(Attributes.ATTACK_DAMAGE, 5.0D)
+                .add(Attributes.ATTACK_SPEED, 2.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.3D);
     }
 
     @Override
-    public PassiveEntity createChild(ServerWorld world, PassiveEntity entity) {
-        PrincessCatEntity baby = ModEntities.PRINCESS_CAT.create(world);
-        HumanoidCatVariant variant = Util.getRandom(HumanoidCatVariant.values(), this.random);
-        baby.setVariant(variant);
+    protected void registerGoals() {
+        super.registerGoals();
 
-        if (this.isTamed()) {
-            baby.setOwnerUuid(this.getOwnerUuid());
-            baby.setTamed(true, true);
+        this.goalSelector.addGoal(1, new FloatGoal(this));
+        this.goalSelector.addGoal(1, new SitWhenOrderedToGoal(this));
+        this.goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.2D, false));
+        this.goalSelector.addGoal(3, new FollowOwnerGoal(this, 1.0D, 8.0F, 3.0F));
+        this.goalSelector.addGoal(3, new BreedGoal(this, 1.0D));
+        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 1.0D));
+        this.goalSelector.addGoal(5, new TemptGoal(this, 1.0D, Ingredient.of(ModItems.GOLDEN_FISH), false));
+        this.goalSelector.addGoal(5, new MoveBackToVillageGoal(this, 1.0D, false));
+        this.goalSelector.addGoal(6, new RandomLookAroundGoal(this));
+
+        this.targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+        this.targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+    }
+
+    @Nullable
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
+        PrincessCatEntity child = ModEntities.PRINCESS_CAT.create(level, EntitySpawnReason.BREEDING);
+        if (child == null) return null;
+
+        child.setVariant(Util.getRandom(HumanoidCatVariant.values(), this.random));
+
+        if (this.isTame()) {
+            child.setOwnerReference(this.getOwnerReference());
+            child.setTame(true, false);
         }
 
-        return baby;
-    }
-
-    public static DefaultAttributeContainer.Builder setAttributes() {
-        return TameableEntity.createMobAttributes()
-                .add(EntityAttributes.GENERIC_MAX_HEALTH, 20.0D)
-                .add(EntityAttributes.GENERIC_ATTACK_DAMAGE, 5.0f)
-                .add(EntityAttributes.GENERIC_ATTACK_SPEED, 2.0f)
-                .add(EntityAttributes.GENERIC_MOVEMENT_SPEED, 0.3f);
-    }
-
-    protected void initGoals() {
-        super.initGoals();
-
-        this.goalSelector.add(0, new SwimGoal(this));
-        this.goalSelector.add(1, new SitGoal(this));
-        this.goalSelector.add(2, new MeleeAttackGoal(this, 1.25D, false));
-        this.goalSelector.add(3, new FollowOwnerGoal(this, 1.0, 4.0f, 10.0f));
-        this.goalSelector.add(4, new AnimalMateGoal(this, 1.0));
-        this.goalSelector.add(5, new TemptGoal(this, 1.0f, Ingredient.ofItems(ModItems.GOLDEN_FISH), false));
-        this.goalSelector.add(5, new WanderAroundPointOfInterestGoal(this, 1.0f, false));
-        this.goalSelector.add(5, new WanderAroundFarGoal(this, 1.0, 1));
-        this.goalSelector.add(6, new LookAroundGoal(this));
-        this.goalSelector.add(6, new LookAtEntityGoal(this, PlayerEntity.class, 8.0f));
-
-        this.targetSelector.add(1, new TrackOwnerAttackerGoal(this));
-        this.targetSelector.add(2, new AttackWithOwnerGoal(this));
-    }
-
-    /* TAMEABLE ENTITY */
-    @Override
-    public void setTamed(boolean tamed, boolean updateAttributes) {
-        super.setTamed(tamed, updateAttributes);
+        return child;
     }
 
     @Override
-    protected void updateAttributesForTamed() {
-        if (this.isTamed()) {
-            getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(60.0F);
-            getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(8.0F);
-            this.setHealth(60.0F);
-        } else {
-            this.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(20.0F);
-            getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE).setBaseValue(5.0F);
-        }
+    public void setTame(boolean tame, boolean applyTamingSideEffects) {
+        super.setTame(tame, applyTamingSideEffects);
+
+        var maxHealth = this.getAttribute(Attributes.MAX_HEALTH);
+        var attackDamage = this.getAttribute(Attributes.ATTACK_DAMAGE);
+
+        if (maxHealth != null) maxHealth.setBaseValue(tame ? 60.0D : 20.0D);
+        if (attackDamage != null) attackDamage.setBaseValue(tame ? 8.0D : 5.0D);
     }
 
     @Override
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason, @Nullable EntityData entityData) {
-        HumanoidCatVariant variant = Util.getRandom(HumanoidCatVariant.values(), this.random);
-        setVariant(variant);
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
 
-        return super.initialize(world, difficulty, spawnReason, entityData);
+        InteractionResult result = this.tryHealWithItem(player, stack);
+        if (result == null) result = this.tryTameWithItem(player, stack);
+
+        return result != null ? result : super.mobInteract(player, hand);
     }
 }

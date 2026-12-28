@@ -1,352 +1,359 @@
 package net.pevori.queencats.entity.custom;
 
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
-import net.minecraft.component.EnchantmentEffectComponentTypes;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.entity.*;
-import net.minecraft.entity.ai.goal.LongDoorInteractGoal;
-import net.minecraft.entity.ai.pathing.MobNavigation;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.entity.data.TrackedDataHandlerRegistry;
-import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.mob.GhastEntity;
-import net.minecraft.entity.passive.HorseEntity;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.inventory.InventoryChangedListener;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtElement;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.recipe.Ingredient;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.text.Text;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.world.LocalDifficulty;
-import net.minecraft.world.ServerWorldAccess;
-import net.minecraft.world.World;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HasCustomInventoryScreen;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Ghast;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.pevori.queencats.entity.variant.HumanoidAnimalVariant;
+import net.pevori.queencats.gui.menu.HumanoidAnimalMenu;
 import net.pevori.queencats.item.ModItems;
 import net.pevori.queencats.network.packet.HumanoidScreenHandlerPacketS2C;
-import net.pevori.queencats.screen.custom.HumanoidAnimalScreenHandler;
 import org.jetbrains.annotations.Nullable;
 
-public abstract class HumanoidAnimalEntity extends TameableEntity implements ExtendedScreenHandlerFactory<HumanoidScreenHandlerPacketS2C>, InventoryChangedListener {
+public abstract class HumanoidAnimalEntity extends TamableAnimal
+        implements HasCustomInventoryScreen, ExtendedMenuProvider<HumanoidScreenHandlerPacketS2C> {
+    public static final int ARMOR_SLOT = 0;
+    public static final int DEFAULT_INVENTORY_SIZE = 19;
+
     protected static final String INVENTORY_KEY = "Humanoid_Animal_Inventory";
     protected static final String ARMOR_KEY = "Humanoid_Animal_Armor_Item";
     protected static final String SLOT_KEY = "Humanoid_Animal_Inventory_Slot";
-    protected SimpleInventory inventory;
+    protected static final String SITTING_KEY = "Sitting";
+    protected static final String VARIANT_KEY = "Variant";
+
+    private record SlotStack(int slot, ItemStack stack) {
+        static final Codec<SlotStack> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.INT.fieldOf(SLOT_KEY).forGetter(SlotStack::slot),
+                ItemStack.MAP_CODEC.forGetter(SlotStack::stack)
+        ).apply(i, SlotStack::new));
+    }
+
+    protected static final EntityDataAccessor<Boolean> SITTING =
+            SynchedEntityData.defineId(HumanoidAnimalEntity.class, EntityDataSerializers.BOOLEAN);
+    protected static final EntityDataAccessor<Integer> DATA_ID_TYPE_VARIANT =
+            SynchedEntityData.defineId(HumanoidAnimalEntity.class, EntityDataSerializers.INT);
+
+    protected SimpleContainer inventory;
     protected Item itemForGrowth = ModItems.KEMOMIMI_POTION;
 
-    protected Ingredient equippableArmor = Ingredient.ofItems(Items.LEATHER_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE, Items.GOLDEN_CHESTPLATE,
-            Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE);
-
-    protected static final TrackedData<Boolean> SITTING =
-            DataTracker.registerData(HumanoidAnimalEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-
-    protected HumanoidAnimalEntity(EntityType<? extends TameableEntity> entityType, World world) {
-        super(entityType, world);
-        this.updateInventory();
+    protected HumanoidAnimalEntity(EntityType<? extends TamableAnimal> entityType, Level level) {
+        super(entityType, level);
+        this.inventory = createSyncedContainer(this.getInventorySize());
+        this.getNavigation().setCanOpenDoors(true);
     }
 
     @Override
-    protected void initGoals() {
-        // Allows pathfinding through doors
-        ((MobNavigation) this.getNavigation()).canEnterOpenDoors();
-        ((MobNavigation) this.getNavigation()).setCanPathThroughDoors(true);
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+    }
 
-        // Allows them to actually open doors to walk through them, just like villagers.
-        this.goalSelector.add(1, new LongDoorInteractGoal(this, true));
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SITTING, false);
+        builder.define(DATA_ID_TYPE_VARIANT, 0);
     }
 
     @Nullable
     @Override
-    public PassiveEntity createChild(ServerWorld world, PassiveEntity entity) {
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent) {
         return null;
     }
 
     @Override
-    public boolean canAttackWithOwner(LivingEntity target, LivingEntity owner) {
-        if (target instanceof CreeperEntity || target instanceof GhastEntity) {
-            return false;
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (this.level().isClientSide()) {
+            return super.mobInteract(player, hand);
         }
-        if (target instanceof HumanoidAnimalEntity humanoidAnimalEntity) {
-            return !humanoidAnimalEntity.isTamed() || humanoidAnimalEntity.getOwner() != owner;
+
+        ItemStack heldStack = player.getItemInHand(hand);
+
+        if (this.isOwnedBy(player)) {
+            if (this.hasArmorSlot() && !this.hasArmorInSlot() && this.isValidArmor(heldStack)) {
+                this.equipArmor(player, heldStack);
+                return InteractionResult.SUCCESS;
+            }
+
+            if (player.isShiftKeyDown()) {
+                player.openMenu(this);
+                return InteractionResult.SUCCESS;
+            }
         }
-        if (target instanceof PlayerEntity && owner instanceof PlayerEntity
-                && !((PlayerEntity) owner).shouldDamagePlayer((PlayerEntity) target)) {
-            return false;
+
+        boolean wasFood = this.isFood(heldStack);
+        InteractionResult result = super.mobInteract(player, hand);
+
+        if (wasFood && result.consumesAction()) {
+            this.playSound(this.getEatingSound(heldStack), 1.0F, 1.0F);
         }
-        if (target instanceof HorseEntity && ((HorseEntity) target).isTame()) {
-            return false;
-        }
-        return !(target instanceof TameableEntity) || !((TameableEntity) target).isTamed();
+
+        return result;
     }
 
     @Override
-    public float getScaleFactor() {
-        return 1.0f;
+    public boolean wantsToAttack(LivingEntity entity, LivingEntity owner) {
+        if (entity instanceof Creeper || entity instanceof Ghast) return false;
+        if (entity instanceof HumanoidAnimalEntity humanoid) {
+            return !humanoid.isTame() || humanoid.getOwner() != owner;
+        }
+        if (entity instanceof Player target && owner instanceof Player attacker
+                && !attacker.canHarmPlayer(target)) return false;
+        if (entity instanceof AbstractHorse horse && horse.isTamed()) return false;
+        return !(entity instanceof TamableAnimal tamable) || !tamable.isTame();
     }
 
     @Override
-    public void onDeath(DamageSource source) {
-        if (this.hasStackEquipped(EquipmentSlot.CHEST)) {
-            this.dropStack(getEquippedStack(EquipmentSlot.CHEST));
-        }
-
-        super.onDeath(source);
+    public float getAgeScale() {
+        return 1.0F;
     }
 
     @Override
-    public boolean isBreedingItem(ItemStack stack) {
-        return stack.getItem() == ModItems.KEMOMIMI_POTION;
+    public boolean isFood(ItemStack stack) {
+        return stack.is(ModItems.KEMOMIMI_POTION);
     }
 
-    @Override
-    public ActionResult interactMob(PlayerEntity player, Hand hand) {
-        ItemStack itemStack = player.getStackInHand(hand);
-        World world = this.getWorld();
-
-        if (!world.isClient && this.isOwner(player) && this.hasArmorSlot() && this.isValidArmor(itemStack) && !this.hasArmorInSlot()) {
-            this.equipArmor(player, itemStack);
-            return ActionResult.success(world.isClient);
-        }
-
-        if (!world.isClient && this.isOwner(player) && player.isSneaking()) {
-            player.openHandledScreen(this);
-            return ActionResult.SUCCESS;
-        }
-
-        return super.interactMob(player, hand);
+    protected SoundEvent getEatingSound(ItemStack stack) {
+        return SoundEvents.GENERIC_EAT.value();
     }
 
+    protected void tryTame(Player player) {
+        this.tame(player);
+        this.navigation.stop();
+        this.setTarget(null);
+        this.setSitting(true);
+        this.level().broadcastEntityEvent(this, (byte) 7);
+        this.setHealth(this.getMaxHealth());
+    }
+
+    /* ARMOR */
     public boolean hasArmorSlot() {
-        return !isBaby();
+        return !this.isBaby();
     }
 
     public boolean hasArmorInSlot() {
-        return this.hasStackEquipped(EquipmentSlot.CHEST);
+        return this.hasItemInSlot(EquipmentSlot.CHEST);
     }
 
-    public boolean isValidArmor(ItemStack itemStack) {
-        return equippableArmor.test(itemStack);
+    public boolean isValidArmor(ItemStack stack) {
+        Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+        return equippable != null && equippable.slot() == EquipmentSlot.CHEST;
     }
 
-    public void equipArmor(PlayerEntity player, ItemStack stack) {
-        if(!this.getWorld().isClient()) {
-            if (this.isValidArmor(stack)) {
-                this.inventory.setStack(0, stack.copy());
-                this.playSound(SoundEvents.ITEM_ARMOR_EQUIP_GENERIC.value(), 0.5F, 1.0F);
-                equipArmor(stack);
-                this.inventory.markDirty();
+    public void equipArmor(Player player, ItemStack stack) {
+        if (this.level().isClientSide() || !this.isValidArmor(stack)) return;
 
-                if (!player.getAbilities().creativeMode) {
-                    stack.decrement(1);
-                }
-            }
+        ItemStack equipped = stack.copyWithCount(1);
+        this.inventory.setItem(ARMOR_SLOT, equipped);
+        this.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 0.5F, 1.0F);
+
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
         }
     }
 
     public void equipArmor(ItemStack stack) {
-        if(!this.getWorld().isClient()) {
-            if (this.isValidArmor(stack)) {
-                this.equipStack(EquipmentSlot.CHEST, stack);
-                this.setEquipmentDropChance(EquipmentSlot.CHEST, 0.0F);
-            }
+        if (this.level().isClientSide()) return;
+
+        if (stack.isEmpty()) {
+            this.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        } else if (this.isValidArmor(stack)) {
+            this.applyChestArmor(stack);
         }
     }
 
+    private void applyChestArmor(ItemStack stack) {
+        this.setItemSlot(EquipmentSlot.CHEST, stack);
+        this.setDropChance(EquipmentSlot.CHEST, 0.0F);
+    }
+
+    /* INVENTORY */
     public int getInventorySize() {
-        return 19;
+        return DEFAULT_INVENTORY_SIZE;
     }
 
-    protected void updateInventory() {
-        var previousInventory = this.inventory;
-        this.inventory = new SimpleInventory(this.getInventorySize());
-        if (previousInventory != null) {
-            previousInventory.removeListener(this);
-            int maxSize = Math.min(previousInventory.size(), this.inventory.size());
-
-            for (int slot = 0; slot < maxSize; ++slot) {
-                var stack = previousInventory.getStack(slot);
-                if (!stack.isEmpty()) {
-                    this.inventory.setStack(slot, stack.copy());
-                }
-            }
+    public SimpleContainer getInventory() {
+        if (this.inventory == null) {
+            this.inventory = createSyncedContainer(this.getInventorySize());
         }
-
-        this.inventory.addListener(this);
-        this.syncInventoryToFlags();
-    }
-
-    @Override
-    protected void dropInventory() {
-        super.dropInventory();
-        if (this.inventory != null) {
-            for(int i = 1; i < this.inventory.size(); ++i) {
-                ItemStack itemStack = this.inventory.getStack(i);
-                if (!itemStack.isEmpty() && !EnchantmentHelper.hasAnyEnchantmentsWith(itemStack, EnchantmentEffectComponentTypes.PREVENT_EQUIPMENT_DROP)) {
-                    this.dropStack(itemStack);
-                }
-            }
-        }
-    }
-
-    /**
-     * Syncs the flags with the inventory.
-     */
-    public void syncInventoryToFlags() {
-        if (!this.getWorld().isClient()) {
-            this.equipArmor(this.inventory.getStack(0));
-        }
-    }
-
-    @Override
-    public void onInventoryChanged(Inventory sender) {
-        boolean previouslyEquipped = this.hasArmorInSlot();
-        this.syncInventoryToFlags();
-
-        if (this.age > 20 && !previouslyEquipped && this.hasArmorInSlot()) {
-            this.playSound(SoundEvents.ITEM_ARMOR_EQUIP_GENERIC.value(), 0.5F, 1.0F);
-        }
-    }
-
-    @Override
-    public void writeCustomDataToNbt(NbtCompound nbt) {
-        super.writeCustomDataToNbt(nbt);
-        NbtList nbtList = new NbtList();
-
-        // Writes the armor slot (slot 0)
-        if (!this.inventory.getStack(0).isEmpty()) {
-            nbt.put(ARMOR_KEY, this.inventory.getStack(0).encode(this.getRegistryManager()));
-        }
-
-        // Writes the rest of the inventory (slot 2 to 18th)
-        for(int i = 1; i < this.inventory.size(); ++i) {
-            ItemStack itemStack = this.inventory.getStack(i);
-            if (!itemStack.isEmpty()) {
-                NbtCompound nbtCompound = new NbtCompound();
-                nbtCompound.putByte(SLOT_KEY, (byte)i);
-                nbtList.add(itemStack.encode(this.getRegistryManager(), nbtCompound));
-            }
-        }
-
-        nbt.put(INVENTORY_KEY, nbtList);
-    }
-
-    @Override
-    public void readCustomDataFromNbt(NbtCompound nbt) {
-        super.readCustomDataFromNbt(nbt);
-        NbtList nbtList = nbt.getList(INVENTORY_KEY, NbtElement.COMPOUND_TYPE);
-
-        // Reads the armor slot (slot 0)
-        if (nbt.contains(ARMOR_KEY, NbtElement.COMPOUND_TYPE)) {
-            var itemStack = ItemStack.fromNbt(this.getRegistryManager(), nbt.getCompound(ARMOR_KEY)).orElse(ItemStack.EMPTY);
-
-            if (!itemStack.isEmpty() && this.isValidArmor(itemStack)) {
-                this.inventory.setStack(0, itemStack);
-                this.equipArmor(itemStack);
-            }
-        }
-
-        // Reads the rest of the inventory (slot 2 to 18th)
-        for (int index = 0; index < nbtList.size(); ++index) {
-            var nbtCompound = nbtList.getCompound(index);
-            int j = nbtCompound.getByte(SLOT_KEY) & 255;
-
-            if (j >= 1 && j < this.inventory.size()) {
-                var itemStack = ItemStack.fromNbt(this.getRegistryManager(), nbtCompound).orElse(ItemStack.EMPTY);
-                this.inventory.setStack(j, itemStack);
-            }
-        }
-    }
-
-    public Inventory getInventory() {
-        if(this.inventory == null) {
-            return new SimpleInventory(this.getInventorySize());
-        }
-
         return this.inventory;
     }
 
-    public void setInventory(Inventory inventory) {
-        for(int i = 0; i < inventory.size(); i++) {
-            this.inventory.setStack(i, inventory.getStack(i));
+    public void setInventory(Container incoming) {
+        int limit = Math.min(this.inventory.getContainerSize(), incoming.getContainerSize());
+        for (int slot = 0; slot < limit; ++slot) {
+            this.inventory.setItem(slot, incoming.getItem(slot).copy());
         }
     }
 
-    @Nullable
-    @Override
-    public ScreenHandler createMenu(int syncId, PlayerInventory playerInventory, PlayerEntity player) {
-        return new HumanoidAnimalScreenHandler(syncId, playerInventory, new HumanoidScreenHandlerPacketS2C(this.getId()));
+    protected void updateInventory() {
+        SimpleContainer previous = this.inventory;
+        int newSize = this.getInventorySize();
+        SimpleContainer next = createSyncedContainer(newSize);
+
+        if (previous != null) {
+            for (int slot = 0; slot < previous.getContainerSize(); ++slot) {
+                ItemStack stack = previous.getItem(slot);
+                if (stack.isEmpty()) continue;
+
+                if (slot < newSize) {
+                    next.setItem(slot, stack.copy());
+                } else if (this.level() instanceof ServerLevel serverLevel) {
+                    this.spawnAtLocation(serverLevel, stack);
+                }
+            }
+        }
+
+        this.inventory = next;
+        this.syncInventoryToFlags();
+    }
+
+    private SimpleContainer createSyncedContainer(int size) {
+        return new SimpleContainer(size) {
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                HumanoidAnimalEntity.this.onInventoryChanged(this);
+            }
+        };
+    }
+
+    protected void onInventoryChanged(Container container) {
+        this.syncInventoryToFlags();
+    }
+
+    public void syncInventoryToFlags() {
+        if (this.level().isClientSide() || this.inventory == null) return;
+
+        ItemStack armorStack = this.inventory.getItem(ARMOR_SLOT);
+        if (this.hasArmorSlot() && this.isValidArmor(armorStack)) {
+            this.applyChestArmor(armorStack);
+        } else {
+            this.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        }
     }
 
     @Override
-    public HumanoidScreenHandlerPacketS2C getScreenOpeningData(ServerPlayerEntity serverPlayerEntity) {
+    protected void dropEquipment(ServerLevel level) {
+        super.dropEquipment(level);
+        if (this.inventory == null) return;
+
+        for (int slot = 0; slot < this.inventory.getContainerSize(); ++slot) {
+            ItemStack stack = this.inventory.getItem(slot);
+            if (!stack.isEmpty() && !EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) {
+                this.spawnAtLocation(level, stack);
+            }
+        }
+    }
+
+    /* SAVE DATA */
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+
+        output.putBoolean(SITTING_KEY, this.isSitting());
+        output.putInt(VARIANT_KEY, this.getTypeVariant());
+
+        ItemStack armorStack = this.inventory.getItem(ARMOR_SLOT);
+        if (!armorStack.isEmpty()) {
+            output.store(ARMOR_KEY, ItemStack.CODEC, armorStack);
+        }
+
+        ValueOutput.TypedOutputList<SlotStack> list = output.list(INVENTORY_KEY, SlotStack.CODEC);
+        for (int slot = 1; slot < this.inventory.getContainerSize(); ++slot) {
+            ItemStack stack = this.inventory.getItem(slot);
+            if (!stack.isEmpty()) {
+                list.add(new SlotStack(slot, stack));
+            }
+        }
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+
+        this.setSitting(input.getBooleanOr(SITTING_KEY, false));
+        this.entityData.set(DATA_ID_TYPE_VARIANT, input.getIntOr(VARIANT_KEY, 0) & 255);
+
+        input.read(ARMOR_KEY, ItemStack.CODEC)
+                .filter(this::isValidArmor)
+                .ifPresent(stack -> this.inventory.setItem(ARMOR_SLOT, stack));
+
+        for (SlotStack entry : input.listOrEmpty(INVENTORY_KEY, SlotStack.CODEC)) {
+            if (entry.slot() >= 1 && entry.slot() < this.inventory.getContainerSize()) {
+                this.inventory.setItem(entry.slot(), entry.stack());
+            }
+        }
+    }
+
+    /* MENU */
+    @Nullable
+    @Override
+    public AbstractContainerMenu createMenu(int syncId, Inventory playerInventory, Player player) {
+        return new HumanoidAnimalMenu(syncId, playerInventory,
+                new HumanoidScreenHandlerPacketS2C(this.getId()));
+    }
+
+    @Override
+    public HumanoidScreenHandlerPacketS2C getScreenOpeningData(ServerPlayer player) {
         return new HumanoidScreenHandlerPacketS2C(this.getId());
     }
 
     @Override
-    public Text getDisplayName() {
-        return super.getDisplayName();
+    public void openCustomInventoryScreen(Player player) {
     }
 
-    public void setSit(boolean sitting) {
-        this.dataTracker.set(SITTING, sitting);
-        super.setSitting(sitting);
+    /* SITTING AND VARIANT */
+    public void setSitting(boolean sitting) {
+        this.entityData.set(SITTING, sitting);
+        this.setOrderedToSit(sitting);
     }
 
     public boolean isSitting() {
-        return this.dataTracker.get(SITTING);
+        return this.entityData.get(SITTING);
     }
-
-    protected void tryTame(PlayerEntity player) {
-        this.setOwner(player);
-        this.navigation.stop();
-        this.setTarget(null);
-        setSit(true);
-        this.getWorld().sendEntityStatus(this, (byte)7);
-        this.setHealth(getMaxHealth());
-    }
-
-    /* VARIANT */
-    @Override
-    protected void initDataTracker(DataTracker.Builder builder) {
-        super.initDataTracker(builder);
-        builder.add(SITTING, false);
-        builder.add(DATA_ID_TYPE_VARIANT, 0);
-    }
-
-    @Override
-    public EntityData initialize(ServerWorldAccess world, LocalDifficulty difficulty, SpawnReason spawnReason,
-                                 @Nullable EntityData entityData) {
-        return super.initialize(world, difficulty, spawnReason, entityData);
-    }
-
-    protected static final TrackedData<Integer> DATA_ID_TYPE_VARIANT = DataTracker.registerData(HumanoidAnimalEntity.class,
-            TrackedDataHandlerRegistry.INTEGER);
 
     public HumanoidAnimalVariant getVariant() {
         return HumanoidAnimalVariant.byId(this.getTypeVariant() & 255);
     }
 
     private int getTypeVariant() {
-        return this.dataTracker.get(DATA_ID_TYPE_VARIANT);
+        return this.entityData.get(DATA_ID_TYPE_VARIANT);
     }
 
     public void setVariant(HumanoidAnimalVariant variant) {
-        this.dataTracker.set(DATA_ID_TYPE_VARIANT, variant.getId() & 255);
+        this.entityData.set(DATA_ID_TYPE_VARIANT, variant.getId() & 255);
     }
 }
